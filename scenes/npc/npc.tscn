@@ -1,39 +1,7 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/npc/npc.gd" id="1_npc"]
-
-[sub_resource type="CapsuleMesh" id="mesh_body"]
-radius = 0.27
-height = 1.36
-radial_segments = 12
-rings = 4
-
-[sub_resource type="SphereMesh" id="mesh_head"]
-radius = 0.15
-height = 0.3
-radial_segments = 12
-rings = 6
-
-[sub_resource type="StandardMaterial3D" id="mat_dark"]
-albedo_color = Color(0.12, 0.11, 0.1, 1)
-
-[sub_resource type="BoxMesh" id="mesh_brow"]
-material = SubResource("mat_dark")
-size = Vector3(0.18, 0.04, 0.05)
-
-[sub_resource type="CylinderMesh" id="mesh_band"]
-top_radius = 0.158
-bottom_radius = 0.158
-height = 0.05
-radial_segments = 12
-rings = 1
-
-[sub_resource type="CylinderMesh" id="mesh_cap"]
-top_radius = 0.15
-bottom_radius = 0.165
-height = 0.09
-radial_segments = 12
-rings = 1
+[ext_resource type="PackedScene" path="res://scenes/characters/humanoid.tscn" id="2_model"]
 
 [sub_resource type="SceneReplicationConfig" id="state_config"]
 properties/0/path = NodePath(".:npc_id")
@@ -58,28 +26,7 @@ properties/5/replication_mode = 2
 [node name="Npc" type="Node3D"]
 script = ExtResource("1_npc")
 
-[node name="Model" type="Node3D" parent="."]
-
-[node name="Body" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0)
-mesh = SubResource("mesh_body")
-
-[node name="Head" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
-mesh = SubResource("mesh_head")
-
-[node name="Brow" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.64, -0.13)
-mesh = SubResource("mesh_brow")
-
-[node name="Band" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.66, 0)
-cast_shadow = 0
-mesh = SubResource("mesh_band")
-
-[node name="Cap" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.73, 0)
-mesh = SubResource("mesh_cap")
+[node name="Model" parent="." instance=ExtResource("2_model")]
 
 [node name="Label" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)

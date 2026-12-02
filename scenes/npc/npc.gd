@@ -16,10 +16,9 @@ const SNAP_DISTANCE := 4.0
 ## Toggled with F3: show what each NPC is doing under their name.
 static var show_details := true
 
-static var _inmate_material: StandardMaterial3D
-static var _officer_material: StandardMaterial3D
-static var _cap_material: StandardMaterial3D
-static var _gang_materials := {}
+const INMATE_JUMPSUIT := Color(0.86, 0.38, 0.1)
+const OFFICER_UNIFORM := Color(0.12, 0.17, 0.3)
+const HAIR := Color(0.16, 0.11, 0.08)
 
 # --- Replicated from the server (see StateSync) ---
 var npc_id: StringName
@@ -30,9 +29,8 @@ var pose: StringName = &"stand"
 var present := true
 
 var def: NpcDefinition
-var _bob := 0.0
 
-@onready var model: Node3D = $Model
+@onready var model: Node3D = $Model  # the shared humanoid (scenes/characters/humanoid.tscn)
 @onready var label: Label3D = $Label
 
 
@@ -45,7 +43,6 @@ func _ready() -> void:
 	_dress()
 	global_position = sync_position
 	rotation.y = sync_yaw
-	_bob = float(String(npc_id).hash() % 100) / 10.0
 
 
 ## Server: copy a mind's state into the replicated values.
@@ -59,6 +56,8 @@ func show_state(mind: RefCounted) -> void:
 
 func _process(delta: float) -> void:
 	visible = present
+	if def == null:
+		return
 	if not present:
 		global_position = sync_position
 		return
@@ -68,58 +67,22 @@ func _process(delta: float) -> void:
 	else:
 		global_position = global_position.lerp(sync_position, weight)
 	rotation.y = lerp_angle(rotation.y, sync_yaw, weight)
-	_show_pose(delta)
-	if def:
-		label.text = def.display_name() + ("\n" + Brain.label(activity) if show_details else "")
+	_show_pose()
+	label.text = def.display_name() + ("\n" + Brain.label(activity) if show_details else "")
 
 
-## Simple poses for capsule bodies; real animations come later.
-func _show_pose(delta: float) -> void:
-	_bob += delta
-	var target_pos := Vector3.ZERO
-	var target_rot := Vector3.ZERO
-	match pose:
-		&"sit":
-			target_pos = Vector3(0, -0.38, 0)
-		&"sleep":
-			target_pos = Vector3(0, 0.12, 0.85)
-			target_rot = Vector3(-PI / 2, 0, 0)
-		&"walk":
-			target_pos = Vector3(0, absf(sin(_bob * 8.0)) * 0.04, 0)
-		&"work":
-			target_pos = Vector3(0, absf(sin(_bob * 3.0)) * 0.05, 0)
-			target_rot = Vector3(-0.25, 0, 0)
-		&"active":
-			target_pos = Vector3(0, absf(sin(_bob * 5.0)) * 0.12, 0)
-	model.position = model.position.lerp(target_pos, 1.0 - exp(-10.0 * delta))
-	model.rotation = model.rotation.lerp(target_rot, 1.0 - exp(-10.0 * delta))
+## Poses come from the shared humanoid model. Standing and walking are worked
+## out from movement (as for players); sitting, sleeping, working and
+## recreation come from the NPC's synced pose.
+func _show_pose() -> void:
+	model.pose = &"" if pose in [&"stand", &"walk"] else pose
 	label.position.y = 0.9 if pose == &"sleep" else 2.05 * def.build
 
 
 ## Looks come from the roster: officers in navy with a cap, inmates in orange,
-## a coloured band for gang members, and their own skin tone and build.
+## a coloured headband for gang members, and their own skin tone and build.
 func _dress() -> void:
-	if _inmate_material == null:
-		_inmate_material = _flat(Color(0.86, 0.38, 0.1))
-		_officer_material = _flat(Color(0.12, 0.17, 0.3))
-		_cap_material = _flat(Color(0.06, 0.07, 0.09))
-	var officer := def.is_officer()
-	$Model/Body.material_override = _officer_material if officer else _inmate_material
-	$Model/Head.material_override = _flat(def.skin_tone)
-	$Model/Cap.visible = officer
-	$Model/Cap.material_override = _cap_material
 	var gang := GameData.ROSTER.get_gang(def.gang)
-	$Model/Band.visible = gang != null
-	if gang:
-		if not _gang_materials.has(gang.id):
-			_gang_materials[gang.id] = _flat(gang.color)
-		$Model/Band.material_override = _gang_materials[gang.id]
-	model.scale = Vector3.ONE * def.build
-	label.modulate = Color(0.75, 0.85, 1.0) if officer else Color.WHITE
-
-
-static func _flat(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.85
-	return material
+	var clothes := OFFICER_UNIFORM if def.is_officer() else INMATE_JUMPSUIT
+	model.set_look(clothes, def.skin_tone, HAIR, gang.color if gang else null, def.is_officer(), def.build)
+	label.modulate = Color(0.75, 0.85, 1.0) if def.is_officer() else Color.WHITE

@@ -46,7 +46,8 @@ scenes/main/                  Main scene: menu, HUD, and the Level node with its
 scenes/ui/                    main menu and in-game HUD
 scenes/world/                 the test prison (CSG block-out) and player spawning
 scenes/player/                player character, input syncing, third-person camera
-                              (player_model.gd: the temporary humanoid model and its walk/sprint/jump poses)
+                              (the model itself is scenes/characters/: shared with NPCs)
+scenes/characters/            humanoid.tscn/.gd: the temporary humanoid model shared by players and NPCs, and its poses
 scenes/npc/                   NPC body: looks, poses, name label (what players see)
 scripts/data/                 resource types: NpcDefinition, GangDefinition, RelationshipSeed, Roster, Schedule, ScheduleBlock
 data/roster/starting_roster.tres   the starting population (edit it in the inspector)

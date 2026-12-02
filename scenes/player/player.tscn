@@ -1,79 +1,12 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scenes/player/player_input.gd" id="2_input"]
-[ext_resource type="Script" path="res://scenes/player/player_model.gd" id="3_model"]
+[ext_resource type="PackedScene" path="res://scenes/characters/humanoid.tscn" id="3_model"]
 
 [sub_resource type="CapsuleShape3D" id="shape_body"]
 radius = 0.3
 height = 1.8
-
-[sub_resource type="StandardMaterial3D" id="mat_jumpsuit"]
-albedo_color = Color(0.86, 0.38, 0.1, 1)
-roughness = 0.9
-
-[sub_resource type="StandardMaterial3D" id="mat_skin"]
-albedo_color = Color(0.72, 0.53, 0.4, 1)
-roughness = 0.8
-
-[sub_resource type="StandardMaterial3D" id="mat_dark"]
-albedo_color = Color(0.12, 0.11, 0.1, 1)
-
-[sub_resource type="StandardMaterial3D" id="mat_hair"]
-albedo_color = Color(0.16, 0.11, 0.08, 1)
-roughness = 1.0
-
-[sub_resource type="CapsuleMesh" id="mesh_leg"]
-material = SubResource("mat_jumpsuit")
-radius = 0.078
-height = 0.9
-radial_segments = 8
-rings = 2
-
-[sub_resource type="BoxMesh" id="mesh_foot"]
-material = SubResource("mat_dark")
-size = Vector3(0.13, 0.08, 0.27)
-
-[sub_resource type="BoxMesh" id="mesh_pelvis"]
-material = SubResource("mat_jumpsuit")
-size = Vector3(0.32, 0.18, 0.2)
-
-[sub_resource type="BoxMesh" id="mesh_chest"]
-material = SubResource("mat_jumpsuit")
-size = Vector3(0.4, 0.5, 0.22)
-
-[sub_resource type="SphereMesh" id="mesh_head"]
-material = SubResource("mat_skin")
-radius = 0.13
-height = 0.27
-radial_segments = 12
-rings = 6
-
-[sub_resource type="SphereMesh" id="mesh_hair"]
-material = SubResource("mat_hair")
-radius = 0.137
-height = 0.137
-radial_segments = 12
-rings = 3
-is_hemisphere = true
-
-[sub_resource type="BoxMesh" id="mesh_brow"]
-material = SubResource("mat_dark")
-size = Vector3(0.16, 0.035, 0.04)
-
-[sub_resource type="CapsuleMesh" id="mesh_arm"]
-material = SubResource("mat_jumpsuit")
-radius = 0.062
-height = 0.64
-radial_segments = 8
-rings = 2
-
-[sub_resource type="SphereMesh" id="mesh_hand"]
-material = SubResource("mat_skin")
-radius = 0.062
-height = 0.124
-radial_segments = 8
-rings = 4
 
 [sub_resource type="SphereShape3D" id="shape_camera"]
 radius = 0.2
@@ -109,81 +42,7 @@ script = ExtResource("1_player")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("shape_body")
 
-[node name="Model" type="Node3D" parent="."]
-script = ExtResource("3_model")
-
-[node name="HipLeft" type="Node3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.92, 0)
-
-[node name="Leg" type="MeshInstance3D" parent="Model/HipLeft"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
-mesh = SubResource("mesh_leg")
-
-[node name="Foot" type="MeshInstance3D" parent="Model/HipLeft"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.88, -0.05)
-cast_shadow = 0
-mesh = SubResource("mesh_foot")
-
-[node name="HipRight" type="Node3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.1, 0.92, 0)
-
-[node name="Leg" type="MeshInstance3D" parent="Model/HipRight"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.45, 0)
-mesh = SubResource("mesh_leg")
-
-[node name="Foot" type="MeshInstance3D" parent="Model/HipRight"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.88, -0.05)
-cast_shadow = 0
-mesh = SubResource("mesh_foot")
-
-[node name="Torso" type="Node3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, 0)
-
-[node name="Pelvis" type="MeshInstance3D" parent="Model/Torso"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
-mesh = SubResource("mesh_pelvis")
-
-[node name="Chest" type="MeshInstance3D" parent="Model/Torso"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)
-mesh = SubResource("mesh_chest")
-
-[node name="Head" type="MeshInstance3D" parent="Model/Torso"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.71, 0)
-mesh = SubResource("mesh_head")
-
-[node name="Hair" type="MeshInstance3D" parent="Model/Torso"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.735, 0.012)
-cast_shadow = 0
-mesh = SubResource("mesh_hair")
-
-[node name="Brow" type="MeshInstance3D" parent="Model/Torso"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.735, -0.115)
-cast_shadow = 0
-mesh = SubResource("mesh_brow")
-
-[node name="ShoulderLeft" type="Node3D" parent="Model/Torso"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.255, 0.55, 0)
-
-[node name="Arm" type="MeshInstance3D" parent="Model/Torso/ShoulderLeft"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.29, 0)
-mesh = SubResource("mesh_arm")
-
-[node name="Hand" type="MeshInstance3D" parent="Model/Torso/ShoulderLeft"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.63, 0)
-cast_shadow = 0
-mesh = SubResource("mesh_hand")
-
-[node name="ShoulderRight" type="Node3D" parent="Model/Torso"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.255, 0.55, 0)
-
-[node name="Arm" type="MeshInstance3D" parent="Model/Torso/ShoulderRight"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.29, 0)
-mesh = SubResource("mesh_arm")
-
-[node name="Hand" type="MeshInstance3D" parent="Model/Torso/ShoulderRight"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.63, 0)
-cast_shadow = 0
-mesh = SubResource("mesh_hand")
+[node name="Model" parent="." instance=ExtResource("3_model")]
 
 [node name="NameLabel" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
