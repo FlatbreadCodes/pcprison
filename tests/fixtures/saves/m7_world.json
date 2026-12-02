@@ -1,0 +1,241 @@
+{
+	"clock_minutes": 360.692306483333,
+	"data_fingerprint": "3a92de86a815b737",
+	"discipline": {
+		"next": 1,
+		"records": {
+
+		}
+	},
+	"format": 1,
+	"game_version": "0.7.0",
+	"npcs": {
+		"banks": {
+			"activity": "off_duty",
+			"memories": [],
+			"position": [
+				11.0,
+				0.0,
+				-17.6000003814697
+			],
+			"present": false,
+			"reputation": 50,
+			"seated": false,
+			"yaw": -1.57079637050629
+		},
+		"callahan": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				-3.09999990463257,
+				1.62999999523163,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 40,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"deacon": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				-10.8500003814697,
+				0.519999980926514,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 80,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"fifty": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				0.699999988079071,
+				0.519999980926514,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 15,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"gauge": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				-3.09999990463257,
+				0.519999980926514,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 75,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"kevin": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				4.5,
+				1.62999999523163,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 5,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"morrow": {
+			"activity": "post",
+			"memories": [],
+			"position": [
+				8.75,
+				0.0,
+				-15.1999998092651
+			],
+			"present": true,
+			"reputation": 75,
+			"seated": false,
+			"yaw": 0.0
+		},
+		"moss": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				-10.8500003814697,
+				1.62999999523163,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 55,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"ortega": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				-6.90000009536743,
+				1.62999999523163,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 20,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"pops": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				4.5,
+				0.519999980926514,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 85,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"spoke": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				-6.90000009536743,
+				0.519999980926514,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 35,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"static": {
+			"activity": "sleep",
+			"memories": [],
+			"position": [
+				8.30000019073486,
+				0.519999980926514,
+				-24.3999996185303
+			],
+			"present": true,
+			"reputation": 30,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"whitaker": {
+			"activity": "off_duty",
+			"memories": [],
+			"position": [
+				11.0,
+				0.0,
+				-17.6000003814697
+			],
+			"present": false,
+			"reputation": 45,
+			"seated": false,
+			"yaw": -1.57079637050629
+		}
+	},
+	"officer": {
+		"board": {
+			"duties": [
+				{
+					"by": [],
+					"from": 375,
+					"kind": "count",
+					"label": "Morning count (06:15)",
+					"result": "",
+					"status": "upcoming",
+					"to": 390
+				},
+				{
+					"by": [],
+					"from": 690,
+					"kind": "count",
+					"label": "Midday count (11:30)",
+					"result": "",
+					"status": "upcoming",
+					"to": 720
+				},
+				{
+					"by": [],
+					"kind": "patrol",
+					"label": "Patrol checkpoints",
+					"progress": 0,
+					"status": "open",
+					"target": 5,
+					"visited": {
+
+					}
+				},
+				{
+					"by": [],
+					"checked": {
+
+					},
+					"kind": "welfare",
+					"label": "Welfare checks",
+					"progress": 0,
+					"status": "open",
+					"target": 3
+				}
+			],
+			"shift": 0,
+			"started": 360
+		},
+		"counts": []
+	},
+	"relationships": {
+
+	},
+	"reports": {
+		"list": [],
+		"next": 1
+	},
+	"save_version": 2,
+	"saved_at_unix": 1796232287
+}

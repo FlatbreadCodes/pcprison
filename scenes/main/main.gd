@@ -5,6 +5,7 @@ extends Node
 ## then creates the same world on every client, including clients that join later.
 
 const WORLD_SCENE := preload("res://scenes/world/test_yard.tscn")
+const CrashPoints := preload("res://scripts/persistence/crash_points.gd")
 
 ## Server world options from the command line (see _apply_command_line).
 var _world_options := {"save_name": "default", "fresh_world": false, "debug_speed": 1.0, "start_time": "", "instance_capacity": 0, "max_instances": 0}
@@ -44,6 +45,7 @@ func _on_join_requested(address: String, port: int) -> void:
 
 
 func _start_server(port: int, dedicated: bool) -> void:
+	Network.world_name = _world_options.save_name
 	var err := Network.host_game(port, dedicated)
 	if err != OK:
 		var msg := "Could not host on port %d (%s). Is another server already using it?" % [port, error_string(err)]
@@ -107,6 +109,8 @@ func _clear_level() -> void:
 ##   --start=HH:MM     testing only: a fresh world starts at this time on Day 1 (default 06:00)
 ##   --instance-capacity=N  testing only: players per scavenging instance (default 20), to try "full" with few players
 ##   --max-instances=N      how many scavenging instances may run at once (default 8)
+##   --lease-seconds=N      testing only: how long a player's lease lasts without renewal (default 60)
+##   --test-crash-at=POINT  testing only: stop the server process dead at a point in an inventory save (crash_points.gd)
 func _apply_command_line() -> void:
 	var args := {}
 	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
@@ -129,6 +133,11 @@ func _apply_command_line() -> void:
 	_world_options.start_time = str(args.get("start", ""))
 	_world_options.instance_capacity = maxi(0, int(args.get("instance-capacity", 0)))
 	_world_options.max_instances = maxi(0, int(args.get("max-instances", 0)))
+	if float(args.get("lease-seconds", 0)) > 0:
+		Profiles.set_lease_seconds(maxf(3.0, float(args["lease-seconds"])))
+	if args.get("test-crash-at", "") != "":
+		CrashPoints.armed = args["test-crash-at"]
+		print("[TEST] Armed: this server will stop dead at %s." % CrashPoints.armed)
 	var headless := DisplayServer.get_name() == "headless"
 	if args.has("join"):
 		var address: String = args["join"] if args["join"] != "" else "127.0.0.1"

@@ -8,6 +8,7 @@ signal leave_requested
 
 const GameData := preload("res://scripts/data/game_data.gd")
 const NpcBody := preload("res://scenes/npc/npc.gd")
+const InventoryPanel := preload("res://scenes/ui/inventory_panel.gd")
 
 ## Set by main.gd, e.g. "Hosting on port 7777" or "Connected".
 var role_text := ""
@@ -29,9 +30,9 @@ var role_text := ""
 @onready var report_body: Label = %ReportBody
 @onready var raid_label: Label = %RaidLabel
 
-const CONTROLS := "WASD move  ·  Shift sprint  ·  Space jump  ·  Mouse look  ·  E talk  ·  F3 NPC info  ·  Esc free the mouse"
-const OFFICER_CONTROLS := "WASD move  ·  Mouse look  ·  E talk / door  ·  C count (at the desk)  ·  R report  ·  L report log  ·  V discipline  ·  F3 NPC info  ·  Esc mouse"
-const INMATE_CONTROLS := "WASD move  ·  Shift sprint  ·  Space jump  ·  Mouse look  ·  E talk  ·  H my record  ·  F3 NPC info  ·  Esc free the mouse"
+const CONTROLS := "WASD move  ·  Shift sprint  ·  Space jump  ·  Mouse look  ·  E talk  ·  Tab backpack  ·  F3 NPC info  ·  Esc free the mouse"
+const OFFICER_CONTROLS := "WASD move  ·  Mouse look  ·  E talk / door  ·  Tab backpack  ·  C count (at the desk)  ·  R report  ·  L report log  ·  V discipline  ·  F3 NPC info  ·  Esc mouse"
+const INMATE_CONTROLS := "WASD move  ·  Shift sprint  ·  Space jump  ·  Mouse look  ·  E talk  ·  Tab backpack  ·  H my record  ·  F3 NPC info  ·  Esc free the mouse"
 const DISCIPLINE_RANGE := 3.0
 const COUNT_PROMPT_RANGE := 2.6
 
@@ -55,8 +56,16 @@ var _space_prompt := ""
 var _deploy_asked := 0.0
 
 
+## Milestone 8: the inventory screen, and what [E] does for items here ("locker", "shelf" or "").
+var inventory_panel: Control
+var _item_prompt := ""
+
+
 func _ready() -> void:
 	leave_button.pressed.connect(func() -> void: leave_requested.emit())
+	inventory_panel = InventoryPanel.new()
+	inventory_panel.name = "InventoryPanel"
+	add_child(inventory_panel)
 
 
 func _process(_delta: float) -> void:
@@ -75,6 +84,7 @@ func _process(_delta: float) -> void:
 	_update_talk()
 	_update_duty()
 	_update_space()
+	_update_items()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -82,6 +92,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_npc_info"):
 		NpcBody.show_details = not NpcBody.show_details
+	if _items_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if _deploy_input(event) or _officer_input(event) or _inmate_input(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -585,3 +598,57 @@ func _deploy_menu_text() -> void:
 		lines.append("(All run slots are in use: join one, or wait for one to close.)")
 	lines.append("\nNumber keys to join  ·  E or Esc to close")
 	report_body.text = "\n".join(lines)
+
+
+# --- Items (Milestone 8) -------------------------------------------------------------------
+
+func _inventory() -> Node:
+	return get_tree().get_first_node_in_group("inventory_service")
+
+
+## Tab/I opens the backpack; [E] at your footlocker opens it with your stash; [E] at the
+## test supply shelf takes a bundle.
+func _items_input(event: InputEvent) -> bool:
+	if not (event is InputEventKey and event.pressed and not event.echo) or _inventory() == null:
+		return false
+	var talk := _interactions()
+	if talk and not talk.active.is_empty():
+		return false
+	if event.is_action_pressed("inventory") and _report_mode == "":
+		inventory_panel.toggle()
+		return true
+	if event.is_action_pressed("interact") and _item_prompt == "locker":
+		inventory_panel.set_open(true)
+		return true
+	if event.is_action_pressed("interact") and _item_prompt == "shelf":
+		_inventory().take_supplies()
+		return true
+	return false
+
+
+func _update_items() -> void:
+	_item_prompt = ""
+	var me := _local_player()
+	var inv := _inventory()
+	if me == null or inv == null or _my_space() != 0 or prompt_label.visible or talk_panel.visible:
+		return
+	for shelf in get_tree().get_nodes_in_group("supply_shelves"):
+		if shelf.near(me.global_position, 1.8):
+			_item_prompt = "shelf"
+			prompt_label.visible = true
+			prompt_label.text = "[E]  Take a test supply bundle   ·   Tab  open your backpack (X hands an item back here)"
+			return
+	var cell := str(inv.view.get("cell", ""))
+	var marker: Node3D = _cell_marker(cell) if cell != "" else null
+	if marker and Vector2(marker.global_position.x - me.global_position.x, marker.global_position.z - me.global_position.z).length() < 1.4:
+		_item_prompt = "locker"
+		prompt_label.visible = not inventory_panel.is_open
+		prompt_label.text = "[E]  Open your footlocker (cell stash)"
+
+
+func _cell_marker(cell: String) -> Node3D:
+	for player in get_tree().get_nodes_in_group("players"):
+		var world := player.get_parent().get_parent()
+		if world and world.has_node("Spots/player_cells/" + cell):
+			return world.get_node("Spots/player_cells/" + cell)
+	return null

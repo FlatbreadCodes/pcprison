@@ -24,6 +24,8 @@ var seen_peers := {}  # name -> peer id of players this game has seen (for forge
 var frames := 0
 var ptotal := 0.0
 var pmax := 0.0
+var keep_at := []  # server: [[name, where], ...] players kept at a place (--keepat=Name:shelf)
+var keep_timer := 0.0
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -37,11 +39,12 @@ func _initialize() -> void:
 		elif a.begins_with("--camyaw="): cam_yaw = float(a.substr(9))
 		elif a.begins_with("--rejoinat="): rejoin_at = float(a.substr(11))
 		elif a.begins_with("--port="): rejoin_port = int(a.substr(7))
-		elif a.begins_with("--goto=") or a.begins_with("--talk=") or a.begins_with("--choose=") or a.begins_with("--setrel=") or a.begins_with("--abuse=") or a.begins_with("--abuse2=") or a.begins_with("--addmin=") or a.begins_with("--teleportat=") or a.begins_with("--dump=") or a.begins_with("--door=") or a.begins_with("--profile=") or a.begins_with("--tp=") or a.begins_with("--tpnpc=") or a.begins_with("--do=") or a.begins_with("--yaw=") or a.begins_with("--file=") or a.begins_with("--hud=") or a.begins_with("--disc=") or a.begins_with("--act=") or a.begins_with("--actref=") or a.begins_with("--tpobs=") or a.begins_with("--discobs=") or a.begins_with("--forge=") or a.begins_with("--hudsel=") or a.begins_with("--inst=") or a.begins_with("--tpdeploy=") or a.begins_with("--tpexit=") or a.begins_with("--tpinst="):
+		elif a.begins_with("--goto=") or a.begins_with("--talk=") or a.begins_with("--choose=") or a.begins_with("--setrel=") or a.begins_with("--abuse=") or a.begins_with("--abuse2=") or a.begins_with("--addmin=") or a.begins_with("--teleportat=") or a.begins_with("--dump=") or a.begins_with("--door=") or a.begins_with("--profile=") or a.begins_with("--tp=") or a.begins_with("--tpnpc=") or a.begins_with("--do=") or a.begins_with("--yaw=") or a.begins_with("--file=") or a.begins_with("--hud=") or a.begins_with("--disc=") or a.begins_with("--act=") or a.begins_with("--actref=") or a.begins_with("--tpobs=") or a.begins_with("--discobs=") or a.begins_with("--forge=") or a.begins_with("--hudsel=") or a.begins_with("--inst=") or a.begins_with("--tpdeploy=") or a.begins_with("--tpexit=") or a.begins_with("--tpinst=") or a.begins_with("--inv=") or a.begins_with("--tpinv=") or a.begins_with("--sinv="):
 			var q := a.substr(2).split("=")
 			var r := q[1].split(",")
 			actions.append([float(r[0]), q[0], r[1]])
 		elif a.begins_with("--watch="): watch_npcs = Array(a.substr(8).split(","))
+		elif a.begins_with("--keepat="): keep_at.append(a.substr(9).split(":"))
 		elif a.begins_with("--teleport="):
 			var q := a.substr(11).split(",")
 			teleport = Vector3(float(q[0]), 0.05, float(q[1]))
@@ -65,6 +68,25 @@ func _process(delta: float) -> bool:
 				if teleport != Vector3.INF and t > 1.0 and get_multiplayer().is_server():
 					p.global_position = teleport
 					teleport = Vector3.INF
+	keep_timer += delta
+	if keep_at.size() and keep_timer > 0.5 and get_multiplayer().has_multiplayer_peer() and get_multiplayer().is_server():
+		keep_timer = 0.0
+		var shelf = get_first_node_in_group("supply_shelves")
+		for k in keep_at:
+			for p in get_nodes_in_group("players"):
+				if p.display_name == k[0] and k[1] == "shelf" and shelf and not shelf.near(p.global_position, 1.2):
+					p.global_position = shelf.use_position() + Vector3(0, 0.05, 0)
+					print("[%s] TEST keep %s at the shelf" % [tag, k[0]])
+				elif p.display_name == k[0] and k[1] == "locker":
+					var cell: String = get_first_node_in_group("officer_duties").cell_of(p.identity)
+					var pc = _director().player_cell(cell) if cell != "" else {}
+					if not pc.is_empty():
+						var lk: Vector3 = pc.locker
+						var mid_z: float = (pc.box[0].z + pc.box[1].z) / 2.0
+						var spot := Vector3(lk.x + 0.5, 0.05, lk.z + (0.6 if lk.z < mid_z else -0.6))
+						if Vector2(spot.x - p.global_position.x, spot.z - p.global_position.z).length() > 0.5:
+							p.global_position = spot
+							print("[%s] TEST keep %s at the footlocker of cell %s" % [tag, k[0], cell])
 	while actions.size() and t >= actions[0][0]:
 		var act = actions.pop_front()
 		var talk = get_first_node_in_group("npc_interactions")
@@ -203,6 +225,94 @@ func _process(delta: float) -> bool:
 							if inst.instance_id == p.space:
 								p.global_position = inst.global_position + Vector3(float(q[1]), 0.05, float(q[2]))
 				print("[%s] TEST put %s at %s in their instance" % [tag, q[0], act[2]])
+			"inv":  # Milestone 8, this game's inventory: view | state | supplies | move:fc:fs:tc:ts:qty | quick:fc:fs | discard:slot | open | close | forge:...
+				var svc = get_first_node_in_group("inventory_service")
+				var q = act[2].split(":")
+				match q[0]:
+					"view": svc.request_view()
+					"state": print("[%s] INV %s" % [tag, JSON.stringify(_inv_state())])
+					"supplies": print("[%s] E at the shelf -> take a bundle" % tag); svc.take_supplies()
+					"move": print("[%s] move %s" % [tag, act[2]]); svc.move(q[1], int(q[2]), q[3], int(q[4]), int(q[5]))
+					"quick": print("[%s] shift+click %s" % [tag, act[2]]); svc.quick(q[1], int(q[2]))
+					"discard": print("[%s] X hand back slot %s" % [tag, q[1]]); svc.discard(int(q[1]))
+					"open": root.find_child("Hud", true, false).inventory_panel.set_open(true)
+					"close": root.find_child("Hud", true, false).inventory_panel.set_open(false)
+					"pick": root.find_child("Hud", true, false).inventory_panel.held = {"c": q[1], "slot": int(q[2]), "qty": int(q[3])}; root.find_child("Hud", true, false).inventory_panel._refresh()
+					"forge":  # TEST ONLY: requests a cheating client might send
+						match q[1]:
+							"replay":  # one whole-stack move sent twice with the same number, then again with a new number
+								var st = svc.view.get("bp", {})
+								var s0 = st.slots[int(q[2])] if st.has("slots") else null
+								var n: int = svc.next_seq()
+								var args := [n, "bp", int(q[2]), str(s0.uid) if s0 else "it-x", "bp", int(q[3]), int(s0.qty) if s0 else 1]
+								print("[%s] FORGED the same move twice (#%d), then replayed with a new number" % [tag, n])
+								svc.raw_request("move", args)
+								svc.raw_request("move", args)
+								args[0] = svc.next_seq()
+								svc.raw_request("move", args)
+							"resend":  # an old request again, with a new number (a replay attack)
+								var st = svc.view.get("bp", {})
+								print("[%s] FORGED resend of a move of %s" % [tag, q[4]])
+								svc.raw_request("move", [svc.next_seq(), "bp", int(q[2]), q[4], "bp", int(q[3]), 1])
+							"qty":  # more than the stack has / negative / zero
+								var s0 = svc.view.bp.slots[int(q[2])]
+								for bad in [999, -3, 0]:
+									print("[%s] FORGED move of %d" % [tag, bad])
+									svc.raw_request("move", [svc.next_seq(), "bp", int(q[2]), str(s0.uid), "bp", int(q[3]), bad])
+							"slot":
+								var s0 = svc.view.bp.slots[int(q[2])]
+								for bad in [-1, 99]:
+									print("[%s] FORGED move to slot %d" % [tag, bad])
+									svc.raw_request("move", [svc.next_seq(), "bp", int(q[2]), str(s0.uid), "bp", bad, 1])
+							"uid":  # a made-up item id
+								print("[%s] FORGED move of a made-up item" % tag)
+								svc.raw_request("move", [svc.next_seq(), "bp", int(q[2]), "it-forged-1-abc", "bp", int(q[3]), 1])
+							"stash":  # into the stash from wherever we are
+								var s0 = svc.view.bp.slots[int(q[2])]
+								print("[%s] FORGED move into the stash (not at my footlocker)" % tag)
+								svc.raw_request("move", [svc.next_seq(), "bp", int(q[2]), str(s0.uid), "st", 0, int(s0.qty)])
+								svc.raw_request("quick", [svc.next_seq(), "bp", int(q[2]), str(s0.uid)])
+							"types":  # wrong argument types
+								print("[%s] FORGED move with wrong types" % tag)
+								svc.raw_request("move", [svc.next_seq(), "bp", "0", "x", "bp", 1.5, "3"])
+								svc.raw_request("move", [svc.next_seq(), "elsewhere", 0, "it-1", "st", 0, 1])
+							"discard":  # hand back away from the shelf
+								var s0 = svc.view.bp.slots[int(q[2])]
+								print("[%s] FORGED hand-back away from the shelf" % tag)
+								svc.raw_request("discard", [svc.next_seq(), "bp", int(q[2]), str(s0.uid)])
+							"oldseq":
+								var s0 = svc.view.bp.slots[int(q[2])]
+								print("[%s] FORGED a request with an old number (1)" % tag)
+								svc.raw_request("move", [1, "bp", int(q[2]), str(s0.uid), "bp", int(q[3]), 1])
+			"tpinv":  # server only: "Name:locker" (at their footlocker), "Name:shelf", "Name:yard", "Name:locker_of:Other"
+				var q = act[2].split(":")
+				for p in get_nodes_in_group("players"):
+					if p.display_name == q[0]:
+						match q[1]:
+							"shelf":
+								p.global_position = get_first_node_in_group("supply_shelves").use_position() + Vector3(0, 0.05, 0)
+							"yard":
+								p.global_position = Vector3(0, 0.05, -4)
+							"locker", "locker_of":
+								var who = p
+								if q[1] == "locker_of":
+									for o in get_nodes_in_group("players"):
+										if o.display_name == q[2]:
+											who = o
+								var cell: String = duties.cell_of(who.identity)
+								var pc = _director().player_cell(cell)
+								var lk: Vector3 = pc.locker
+								var box: Array = pc.box
+								# stand in the cell, between the footlocker and the doorway side
+								var mid_z: float = (box[0].z + box[1].z) / 2.0
+								p.global_position = Vector3(lk.x + 0.5, 0.05, lk.z + (0.6 if lk.z < mid_z else -0.6))
+								print("[%s] TEST put %s by the footlocker of cell %s" % [tag, q[0], cell])
+				print("[%s] TEST put %s" % [tag, act[2]])
+			"sinv":  # server only: print what the server has for a named player
+				var svc = get_first_node_in_group("inventory_service")
+				for p in get_nodes_in_group("players"):
+					if p.display_name == act[2]:
+						print("[%s] SERVER_INV %s %s" % [tag, act[2], JSON.stringify(svc.describe(p.identity))])
 			"hudsel":  # the discipline panel: pick incident N (as pressing its number key)
 				root.find_child("Hud", true, false)._disc_sel = int(act[2]) - 1
 			"yaw":
@@ -387,6 +497,15 @@ func _process(delta: float) -> bool:
 	if t >= quit_at:
 		root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	return t >= quit_at
+
+## This game's inventory view and what its screen shows (Milestone 8).
+func _inv_state() -> Dictionary:
+	var svc = get_first_node_in_group("inventory_service")
+	var hud = root.find_child("Hud", true, false)
+	var v: Dictionary = svc.view.duplicate(true) if svc else {}
+	return {"view": v, "result": svc.last_result if svc else {}, "prompt": hud.prompt_label.text if hud and hud.prompt_label.visible else "",
+			"panel_open": hud.inventory_panel.is_open if hud else false}
+
 
 func _director():
 	var level := root.get_node_or_null("Main/Level")

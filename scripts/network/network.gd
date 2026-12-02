@@ -81,6 +81,17 @@ func server_run_id() -> String:
 	return _run_id
 
 
+## Server: the world name set for this server (even before the session is fully up).
+func current_world_name() -> String:
+	return world_name
+
+
+## Server: disconnects a player, telling them why first.
+func kick(id: int, reason: String) -> void:
+	if multiplayer.is_server() and id != SERVER_ID:
+		_refuse(id, reason)
+
+
 ## Server: the world this server is running ("" if none).
 func current_world() -> String:
 	return world_name if is_in_session() and multiplayer.is_server() else ""
@@ -109,7 +120,15 @@ func host_game(port: int, as_dedicated := false) -> Error:
 	_run_id = "%x" % (Time.get_unix_time_from_system() * 1000.0)
 	_refuse_reason = ""
 	if not dedicated:
-		_add_player(SERVER_ID, player_name, player_role, player_key())
+		var identity := _identity_for(player_key())
+		var refused := Profiles.admit(identity)
+		if refused != "":
+			# The host's own character is held by another server: play this session
+			# without a saved profile or inventory rather than not at all.
+			push_warning("[Network] %s Hosting with a session-only identity." % refused)
+			_session_count += 1
+			identity = "session-%s-%d" % [_run_id, _session_count]
+		_add_player(SERVER_ID, player_name, player_role, identity)
 	print("[Network] Server started on port %d%s." % [port, " (dedicated)" if dedicated else ""])
 	return OK
 
@@ -181,7 +200,13 @@ func _register(version: Variant, data_fingerprint: Variant, requested_name: Vari
 	if data_fingerprint != GameData.fingerprint():
 		_refuse(id, "Game data mismatch: your prison population or schedule differs from the server's.")
 		return
-	_add_player(id, requested_name, requested_role, token)
+	var identity := _identity_for(token)
+	# Milestone 8: a saved character can only be in play on one server at a time.
+	var refused := Profiles.admit(identity)
+	if refused != "":
+		_refuse(id, refused)
+		return
+	_add_player(id, requested_name, requested_role, identity)
 	_accepted.rpc_id(id)
 
 
@@ -208,9 +233,8 @@ func _refuse(id: int, reason: String) -> void:
 		peer.disconnect_peer(id)
 
 
-func _add_player(id: int, requested_name: Variant, requested_role: Variant, token: Variant) -> void:
+func _add_player(id: int, requested_name: Variant, requested_role: Variant, identity: String) -> void:
 	var role: String = requested_role if requested_role in ROLES else "inmate"
-	var identity := _identity_for(token)
 	var info := {"name": clean_name(requested_name), "role": role, "identity": identity, "persistent": identity.begins_with("player-")}
 	players[id] = info
 	print("[Network] Player %d registered as '%s' (%s, identity %s)." % [id, info.name, role, info.identity])

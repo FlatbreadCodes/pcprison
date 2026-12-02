@@ -85,6 +85,11 @@ var _door_should_shut := false
 ## the officer duties and incident reports (siblings) can restore their part.
 var loaded_save := {}
 var _cells := {}          # cell id -> [min corner, max corner] (inside the bars)
+## Milestone 8: the player wing's single cells, cell id ("W1"...) -> {"box": [min, max],
+## "door": Vector3 (where to stand at the door for a count), "locker": Vector3 (the footlocker)}.
+var _pcells := {}
+var _wing_min := Vector3.INF  # the player wing's area (Spots/zone_wing)
+var _wing_max := -Vector3.INF
 var _duties: Node
 var _reports: Node
 var _discipline: Node
@@ -190,6 +195,18 @@ func _collect_spots() -> void:
 		var b: Vector3 = _spots[corners[1]].position
 		_block_min = Vector3(minf(a.x, b.x), 0, minf(a.z, b.z))
 		_block_max = Vector3(maxf(a.x, b.x), 0, maxf(a.z, b.z))
+	var wing: Array = _areas.get("zone_wing", [])
+	if wing.size() == 2:
+		var a: Vector3 = _spots[wing[0]].position
+		var b: Vector3 = _spots[wing[1]].position
+		_wing_min = Vector3(minf(a.x, b.x), 0, minf(a.z, b.z))
+		_wing_max = Vector3(maxf(a.x, b.x), 0, maxf(a.z, b.z))
+	# The player wing's cells (their boxes are given by the map).
+	for marker: Node3D in (world.get_node("Spots/player_cells").get_children() if world.has_node("Spots/player_cells") else []):
+		var box: Vector4 = marker.get_meta("box")
+		var cell := String(marker.name)
+		_pcells[cell] = {"box": [Vector3(box.x, 0, box.y), Vector3(box.z, 0, box.w)], "door": marker.get_meta("door"), "locker": marker.get_meta("locker")}
+		_cells[cell] = _pcells[cell].box
 	# Each cell's inside: from its lower bunk's wall to its door, back wall to bars.
 	for sid in _areas.get("cell_door", []):
 		var cell := String(sid).get_file().get_slice("_", 0)
@@ -256,6 +273,8 @@ func save_world() -> void:
 		data["reports"] = _reports.to_save()
 	if _discipline:
 		data["discipline"] = _discipline.to_save()
+	if _duties:
+		data["player_cells"] = _duties.cells_to_save()
 	if loaded_save.has("migrations"):  # where this world's save came from (world_save.gd)
 		data["migrations"] = loaded_save.migrations
 	var err := WorldSave.write(_save_name, data)
@@ -623,8 +642,25 @@ func mind_by_id(npc_id: StringName) -> NpcState:
 	return _by_id.get(npc_id)
 
 
+## Inside the cell block, or the player wing that opens off it (Milestone 8).
 func in_cell_block(pos: Vector3) -> bool:
-	return pos.x >= _block_min.x and pos.x <= _block_max.x and pos.z >= _block_min.z and pos.z <= _block_max.z
+	return pos.x >= _block_min.x and pos.x <= _block_max.x and pos.z >= _block_min.z and pos.z <= _block_max.z or in_wing(pos)
+
+
+func in_wing(pos: Vector3) -> bool:
+	return pos.x >= _wing_min.x and pos.x <= _wing_max.x and pos.z >= _wing_min.z and pos.z <= _wing_max.z
+
+
+## The player wing's cell ids, in order (W1, W2, ...).
+func player_cell_ids() -> Array:
+	var ids := _pcells.keys()
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(a.substr(1)) < int(b.substr(1)))
+	return ids
+
+
+## A player cell's {"box", "door", "locker"}, or {}.
+func player_cell(cell: String) -> Dictionary:
+	return _pcells.get(cell, {})
 
 
 ## What an officer would find suspicious about an inmate player right now.
@@ -651,6 +687,9 @@ func in_cell(cell: String, pos: Vector3) -> bool:
 
 ## Standing at this cell's door for a count (just outside the bars).
 func at_cell_door(cell: String, pos: Vector3) -> bool:
+	if _pcells.has(cell):
+		var door: Vector3 = _pcells[cell].door
+		return Vector2(door.x - pos.x, door.z - pos.z).length() <= 1.6
 	for b in 2:
 		var spot: Dictionary = _spots.get(StringName("cell_door/%s_%d" % [cell, b]), {})
 		if not spot.is_empty() and Vector2(spot.position.x - pos.x, spot.position.z - pos.z).length() <= 1.6:
@@ -669,6 +708,8 @@ func place_name(pos: Vector3) -> String:
 	for sid in _areas.get("staff_door", []):
 		if _spots[sid].position.distance_to(pos) < 2.2:
 			return "the staff door"
+	if in_wing(pos):
+		return "the player wing"
 	if in_cell_block(pos):
 		return "the cell row" if pos.z < -20.0 else "the day room"
 	if pos.x > _block_max.x and pos.z < _block_max.z:
@@ -684,6 +725,9 @@ func place_name(pos: Vector3) -> String:
 
 
 func _in_a_cell(pos: Vector3) -> bool:
+	for cell in _pcells:
+		if in_cell(cell, pos):
+			return true
 	for sid in _areas.get("cell_stand", []):
 		if _spots[sid].position.distance_to(pos) < 1.8:
 			return true

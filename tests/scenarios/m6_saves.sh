@@ -14,7 +14,7 @@ run_server() {  # world name, extra args...; prints the exit code
 	"$G" --headless --path . -s "$D" -- --server --port=$P --world=$w --tag=S --quitat=4 --logevery=100 "$@" > "$OUT/m6s_$w.log" 2>&1
 	echo $?
 }
-for f in m2 m3 m4 m5 newer damaged broken; do
+for f in m2 m3 m4 m5 m7 newer damaged broken; do
 	cp "tests/fixtures/saves/${f}_world.json" "$SAVES/t6-$f.json"
 	code=$(run_server t6-$f)
 	echo "$code" > "$OUT/m6s_t6-$f.exit"
@@ -44,20 +44,22 @@ def sha(p): return hashlib.sha256(open(p,'rb').read()).hexdigest()
 def same(a, b):  # Godot reads every JSON number back as a float: 375 and 375.0 are the same value
     norm = lambda x: json.loads(json.dumps(x), parse_int=float)
     return json.dumps(norm(a), sort_keys=True) == json.dumps(norm(b), sort_keys=True)
-for f in ['m2', 'm3', 'm4', 'm5']:
+for f in ['m2', 'm3', 'm4', 'm5', 'm7']:
     fx = json.load(open(f'{root}/tests/fixtures/saves/{f}_world.json'))
+    v = int(fx.get('save_version', 1))
     w = f't6-{f}'
     text = log(w)
     total = fx['clock_minutes']; m = int(total) % 1440
     stamp = "Day %d, %02d:%02d" % (int(total) // 1440 + 1, m // 60, m % 60)
-    backups = glob.glob(f'{saves}/backups/{w}-v1-*.json')
+    backups = glob.glob(f'{saves}/backups/{w}-v{v}-*.json')
     if True:  # (every migrated fixture)
         check(f"Restored world '{w}': {stamp}" in text, f"{f}: restored at the saved time ({stamp})")
-        check("Updated from save version 1 to 2" in text, f"{f}: migrated from version 1 to 2")
+        check(f"Updated from save version {v} to 3" in text, f"{f}: migrated from version {v} to 3")
         check(code(w) == '0', f"{f}: server ran and stopped normally")
         check(len(backups) == 1 and sha(backups[0]) == sha(f'{root}/tests/fixtures/saves/{f}_world.json'), f"{f}: the original kept byte-for-byte in saves/backups")
         new = json.load(open(f'{saves}/{w}.json'))
-        check(new.get('save_version') == 2 and new.get('migrations', [{}])[0].get('from') == 1, f"{f}: written back as version 2, with its migration recorded")
+        check(new.get('save_version') == 3 and new.get('migrations', [{}])[-1].get('from') == v, f"{f}: written back as version 3, with its migration recorded")
+        check(isinstance(new.get('player_cells'), dict), f"{f}: has the player_cells section (Milestone 8)")
         check(set(new['npcs']) == set(fx['npcs']), f"{f}: all {len(fx['npcs'])} NPCs kept")
         same_rel = same(new['relationships'], fx['relationships'])
         check(same_rel, f"{f}: relationships kept")
@@ -65,7 +67,7 @@ for f in ['m2', 'm3', 'm4', 'm5']:
             if section in fx:
                 check(same(new[section], fx[section]), f"{f}: {section} kept exactly")
 again = open(f'{out}/m6s_t6-m5-again.log').read()
-check("Restored world 't6-m5'" in again and "Updated from save version" not in again, "m5 again: a version-2 save loads with no second migration")
+check("Restored world 't6-m5'" in again and "Updated from save version" not in again, "m5 again: a version-3 save loads with no second migration")
 for f, why in [('newer', 'newer game'), ('damaged', "can't be read"), ('broken', 'failed')]:
     w = f't6-{f}'
     text = log(w)

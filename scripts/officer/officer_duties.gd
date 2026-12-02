@@ -12,8 +12,12 @@ extends Node
 ## Clients only ask ("run a count"); the server checks the role, where the
 ## officer is and the time, then works out the result itself.
 ##
-## Inmate players get a spare bunk when they join (session only, like their
-## identity), so counts can account for them like NPC inmates.
+## Inmate players have their own single cell in the player wing (Milestone 8),
+## kept for them in this prison's world save ("player_cells"): the same cell every
+## time they join, with their cell stash in its footlocker. Counts account for
+## them like NPC inmates. If every cell is taken, the cell of the player who has
+## been away longest is given to the newcomer (their stash is theirs, not the
+## cell's: they get it back in whichever cell they're given next).
 ##
 ## Lives at Simulation/OfficerDuties, the same path on every peer (RPCs).
 
@@ -41,8 +45,9 @@ var notices: Array = []
 
 var _board := {}          # server: the current shift's duty board (see _new_board)
 var _counts: Array = []   # server: recent count results, newest last
-var _cells := {}          # server: player identity -> {"cell", "bunk"}
-var _free_bunks: Array = []
+var _cells := {}          # server: online inmate player identity -> {"cell", "bunk"}
+## Server, saved: identity -> {"cell": "W3", "name": String, "last_seen_unix": int}.
+var _assigned := {}
 var _checkpoints: Array = []  # server: [{"id", "label", "position"}]
 var _desk := Vector3.ZERO
 var _timer := 0.0
@@ -63,7 +68,12 @@ func _ready() -> void:
 	for marker: Node3D in owner.get_node("Spots/checkpoints").get_children():
 		_checkpoints.append({"id": String(marker.name), "label": str(marker.get_meta("label", marker.name)), "position": marker.global_position})
 	_desk = owner.get_node("Spots/officer_station/Desk").global_position
-	_free_bunks = _spare_bunks()
+	var saved_cells: Variant = director.loaded_save.get("player_cells", {})
+	if saved_cells is Dictionary:
+		for identity in saved_cells:
+			var a: Variant = saved_cells[identity]
+			if a is Dictionary and str(a.get("cell", "")) in director.player_cell_ids():
+				_assigned[identity] = {"cell": str(a.cell), "name": str(a.get("name", "")), "last_seen_unix": int(a.get("last_seen_unix", 0))}
 	var saved: Dictionary = director.loaded_save.get("officer", {})
 	_board = saved.get("board", {})
 	_counts = saved.get("counts", [])
@@ -77,6 +87,20 @@ func _ready() -> void:
 
 func to_save() -> Dictionary:
 	return {"board": _board, "counts": _counts}
+
+
+## The player cells, for the world save (a section of its own, "player_cells").
+func cells_to_save() -> Dictionary:
+	var now := int(Time.get_unix_time_from_system())
+	for identity in _cells:
+		if _assigned.has(identity):
+			_assigned[identity].last_seen_unix = now
+	return _assigned.duplicate(true)
+
+
+## Server: an inmate player's cell ("W3"), or "".
+func cell_of(identity: String) -> String:
+	return str(_cells.get(identity, {}).get("cell", ""))
 
 
 # --- Shifts and the duty board ---------------------------------------------------
@@ -279,32 +303,53 @@ func _count_entry(who: String, key: String, cell: String, bunk: int, pos: Vector
 	return {"name": who, "key": key, "where": where, "ok": ok}
 
 
-# --- Inmate players' cells (session only) ---------------------------------------
-
-func _spare_bunks() -> Array:
-	var taken := {}
-	for def in GameData.ROSTER.npcs:
-		if not def.is_officer():
-			taken["%s_%d" % [def.cell, def.bunk]] = true
-	var spare: Array = []
-	for c in range(1, 7):
-		for b in 2:
-			if not taken.has("C%d_%d" % [c, b]):
-				spare.append({"cell": "C%d" % c, "bunk": b})
-	return spare
-
+# --- Inmate players' cells (the player wing, saved with the world) -------------------
 
 func _on_player_registered(peer: int, info: Dictionary) -> void:
-	if info.role == "inmate" and not _cells.has(info.identity) and not _free_bunks.is_empty():
-		_cells[info.identity] = _free_bunks.pop_front()
-		print("[Duty] %s is assigned cell %s." % [info.name, _cells[info.identity].cell])
+	if info.role == "inmate":
+		var cell := _assign_cell(info.identity, info.name)
+		if cell != "":
+			_cells[info.identity] = {"cell": cell, "bunk": 0}
+			print("[Duty] %s is in cell %s." % [info.name, cell])
+		else:
+			print("[Duty] %s has no cell: all %d player cells are in use by players who are here." % [info.name, director.player_cell_ids().size()])
 	_push(peer)
 
 
 func _on_player_departed(_peer: int, info: Dictionary) -> void:
 	if _cells.has(info.identity):
-		_free_bunks.push_front(_cells[info.identity])
 		_cells.erase(info.identity)
+		if _assigned.has(info.identity):
+			_assigned[info.identity].last_seen_unix = int(Time.get_unix_time_from_system())
+
+
+## Their cell from before, else a free one, else the cell of whoever has been away longest.
+func _assign_cell(identity: String, player_name: String) -> String:
+	var now := int(Time.get_unix_time_from_system())
+	if _assigned.has(identity):
+		_assigned[identity].name = player_name
+		_assigned[identity].last_seen_unix = now
+		return _assigned[identity].cell
+	var taken := {}
+	for id in _assigned:
+		taken[_assigned[id].cell] = id
+	var cell := ""
+	for c in director.player_cell_ids():
+		if not taken.has(c):
+			cell = c
+			break
+	if cell == "":
+		var oldest := ""
+		for id in _assigned:
+			if not _cells.has(id) and (oldest == "" or int(_assigned[id].last_seen_unix) < int(_assigned[oldest].last_seen_unix)):
+				oldest = id
+		if oldest == "":
+			return ""
+		cell = _assigned[oldest].cell
+		print("[Duty] Cell %s goes to %s; %s (away the longest) will get another cell next time (their stash stays theirs)." % [cell, player_name, _assigned[oldest].name])
+		_assigned.erase(oldest)
+	_assigned[identity] = {"cell": cell, "name": player_name, "last_seen_unix": now}
+	return cell
 
 
 # --- Sending state to players ------------------------------------------------------
@@ -313,7 +358,7 @@ func _state_for(peer: int) -> Dictionary:
 	var info: Dictionary = Network.players.get(peer, {})
 	if info.get("role", "") != "officer":
 		var cell: Dictionary = _cells.get(info.get("identity", ""), {})
-		return {"role": "inmate", "cell": ("Your cell: %s, %s bunk" % [cell.cell, "upper" if cell.bunk == 1 else "lower"]) if not cell.is_empty() else "Your cell: none free (the block is full)"}
+		return {"role": "inmate", "cell": ("Your cell: %s (player wing, through the day room's west door)" % cell.cell) if not cell.is_empty() else "Your cell: none free (every player cell is taken)"}
 	var lines: Array = []
 	for duty: Dictionary in _board.get("duties", []):
 		match duty.kind:

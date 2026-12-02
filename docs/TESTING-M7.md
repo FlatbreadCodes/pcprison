@@ -20,7 +20,7 @@ This is a testing switch: the real limit is 20, and that was tested with 21 real
 (see "What was tested for you" below).
 
 ## Find the hatch
-In the prison yard, go to the **east wall** (the wall on your right when you face the basketball
+In the prison yard, go to the **east wall** (the wall on your left when you face the basketball
 hoop from the middle of the yard), near the hoop corner. There's a lit metal hatch with a yellow sign,
 **SERVICE TUNNELS / scavenging runs**, and yellow stripes on the ground. Stand on the stripes:
 `[E] Service tunnels: scavenging runs` appears.

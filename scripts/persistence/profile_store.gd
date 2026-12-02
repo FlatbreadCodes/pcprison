@@ -19,8 +19,11 @@ extends RefCounted
 ## ones are never overwritten (the player gets a session-only profile instead).
 
 const SafeJson := preload("res://scripts/persistence/safe_json.gd")
+const Inventory := preload("res://scripts/items/inventory.gd")
+const ItemDB := preload("res://scripts/items/item_db.gd")
 
-const PROFILE_VERSION := 1
+## 1 = Milestone 6. 2 = Milestone 8: the backpack ("inventory") and "lease_epoch".
+const PROFILE_VERSION := 2
 const FOLDER := "user://player_profiles"
 const BACKUPS := "user://player_profiles/backups"
 const MAX_NAMES := 5
@@ -45,7 +48,9 @@ static func fresh(identity: String) -> Dictionary:
 		"sessions": 0,           # times they joined a server
 		"play_seconds": 0,
 		"worlds": {},            # world name -> last unix time they were there
-		"lease": {},             # which server has them online (see profiles.gd)
+		"lease": {},             # a copy, for reading, of who had them online (the real lease: leases.gd)
+		"lease_epoch": 0,        # the lease epoch of the server that last wrote this file
+		"inventory": {"rev": 0, "backpack": Inventory.make(ItemDB.backpack_slots())},
 	}
 
 
@@ -69,14 +74,43 @@ static func load_profile(identity: String) -> Dictionary:
 		var backup := "%s/%s-v%d-%s.json" % [BACKUPS, identity.validate_filename(), version, SafeJson.stamp()]
 		if SafeJson.copy(file.path, backup) != OK:
 			return {"result": Load.UNUSABLE, "data": {}, "message": "couldn't back up the old profile before updating it"}
-		# (No older profile versions exist yet. Migrations go here, like world_save.gd's.)
-		return {"result": Load.UNUSABLE, "data": {}, "message": "no update from profile version %d" % version}
+		for v in range(version, PROFILE_VERSION):
+			var problem := _migrate(v, data, identity)
+			if problem != "":
+				return {"result": Load.UNUSABLE, "data": {}, "message": "updating the profile from version %d failed: %s (a copy is in %s)" % [v, problem, backup]}
+			data["profile_version"] = v + 1
+		print("[Profile] %s: updated from profile version %d to %d (the original is kept in %s)." % [identity, version, PROFILE_VERSION, backup])
 	# Fill in anything a newer build of this version added, without touching what's there.
 	var defaults := fresh(identity)
 	for key in defaults:
 		if not data.has(key):
 			data[key] = defaults[key]
-	return {"result": Load.OK, "data": data, "message": ""}
+	# The backpack: checked, never thrown away. A backpack that isn't valid makes the
+	# whole profile unusable for this session (left untouched for someone to look at).
+	var inv: Variant = data.get("inventory")
+	if not (inv is Dictionary):
+		return {"result": Load.UNUSABLE, "data": {}, "message": "its inventory section isn't a JSON object"}
+	var problem := Inventory.check(inv.get("backpack"), false)
+	if problem != "":
+		return {"result": Load.UNUSABLE, "data": {}, "message": "its backpack is invalid (%s)" % problem}
+	inv.rev = int(inv.get("rev", 0))
+	data.lease_epoch = int(data.get("lease_epoch", 0))
+	Inventory.normalise(inv.backpack)
+	Inventory.ensure_size(inv.backpack, ItemDB.backpack_slots())
+	return {"result": Load.OK if version == PROFILE_VERSION else Load.MIGRATED, "data": data, "message": ""}
+
+
+## Profile version N -> N + 1, in memory. Returns "" or what went wrong.
+static func _migrate(from_version: int, data: Dictionary, identity: String) -> String:
+	match from_version:
+		1:
+			# Milestone 6 -> 8: an empty backpack. Everything else is unchanged.
+			if data.has("inventory"):
+				return "it already has an inventory section"
+			data["inventory"] = {"rev": 0, "backpack": Inventory.make(ItemDB.backpack_slots())}
+			data["lease_epoch"] = 0
+			return ""
+	return "there is no update from profile version %d" % from_version
 
 
 static func save_profile(identity: String, data: Dictionary) -> Error:

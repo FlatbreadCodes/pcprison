@@ -11,6 +11,8 @@ extends RefCounted
 
 enum Status { OK, OK_FROM_BACKUP, MISSING, DAMAGED }
 
+const CrashPoints := preload("res://scripts/persistence/crash_points.gd")
+
 
 ## Writes `data` as JSON. Returns OK or the error.
 static func write(path: String, data: Dictionary) -> Error:
@@ -21,11 +23,14 @@ static func write(path: String, data: Dictionary) -> Error:
 	if file == null:
 		return FileAccess.get_open_error()
 	file.store_string(JSON.stringify(data, "\t"))
+	file.flush()
 	file.close()
+	CrashPoints.at("write_after_tmp:" + path.get_base_dir().get_file())
 	if FileAccess.file_exists(path):
 		if FileAccess.file_exists(bak):
 			DirAccess.remove_absolute(bak)
 		DirAccess.rename_absolute(path, bak)
+		CrashPoints.at("write_after_bak:" + path.get_base_dir().get_file())
 	var err := DirAccess.rename_absolute(tmp, path)
 	if err == OK and FileAccess.file_exists(bak):
 		DirAccess.remove_absolute(bak)

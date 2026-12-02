@@ -1,0 +1,18 @@
+{
+	"created_unix": 1796232276,
+	"identity": "player-9bdf3ebbe7ae00e2",
+	"last_role": "inmate",
+	"last_seen_unix": 1796232283,
+	"lease": {
+
+	},
+	"names": [
+		"Oldie"
+	],
+	"play_seconds": 7,
+	"profile_version": 1,
+	"sessions": 1,
+	"worlds": {
+		"fx-m7": 1796232283
+	}
+}

@@ -31,7 +31,8 @@ const SafeJson := preload("res://scripts/persistence/safe_json.gd")
 ## The file envelope (JSON object with these top-level keys). Unchanged since M2.
 const FORMAT := 1
 ## The data layout. 1 = Milestones 2-5. 2 = Milestone 6 (versioned, sections always present).
-const SAVE_VERSION := 2
+## 3 = Milestone 8 (the "player_cells" section: which player has which cell in the player wing).
+const SAVE_VERSION := 3
 const FOLDER := "user://saves"
 const BACKUPS := "user://saves/backups"
 
@@ -104,6 +105,11 @@ static func read(world_name: String) -> Dictionary:
 static func archive(world_name: String) -> String:
 	var path := path_for(world_name)
 	var kept := ""
+	# The world's cell stashes (Milestone 8) belong to it: they're archived with it.
+	var stashes := "%s/%s.stashes" % [FOLDER, world_name.validate_filename()]
+	if DirAccess.dir_exists_absolute(stashes):
+		DirAccess.make_dir_recursive_absolute(BACKUPS)
+		DirAccess.rename_absolute(stashes, "%s/%s-replaced-%s.stashes" % [BACKUPS, world_name.validate_filename(), SafeJson.stamp()])
 	for candidate in [path, path + ".bak", path + ".tmp"]:
 		if FileAccess.file_exists(candidate):
 			var to := "%s/%s-replaced-%s.json%s" % [BACKUPS, world_name.validate_filename(), SafeJson.stamp(), candidate.trim_prefix(path)]
@@ -128,6 +134,8 @@ static func _migrate(from_version: int, data: Dictionary) -> String:
 	match from_version:
 		1:
 			return _migrate_1_to_2(data)
+		2:
+			return _migrate_2_to_3(data)
 	return "there is no migration from version %d" % from_version
 
 
@@ -144,4 +152,15 @@ static func _migrate_1_to_2(data: Dictionary) -> String:
 			data[section] = {}
 		elif not (data[section] is Dictionary):
 			return "its %s section isn't a JSON object" % section
+	return ""
+
+
+## Version 2 (Milestone 6) -> 3 (Milestone 8): a "player_cells" section. Players had
+## no saved cells before (they got a spare bunk for one session), so it starts empty:
+## each inmate player gets a cell in the new player wing the next time they join.
+static func _migrate_2_to_3(data: Dictionary) -> String:
+	if not data.has("player_cells"):
+		data["player_cells"] = {}
+	elif not (data.player_cells is Dictionary):
+		return "its player_cells section isn't a JSON object"
 	return ""

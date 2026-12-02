@@ -27,6 +27,7 @@ mats = {
     "white": ("0.88, 0.88, 0.86", 0.8, 0.0),
     "line": ("0.86, 0.72, 0.18", 0.9, 0.0),
     "dirt": ("0.36, 0.33, 0.26", 1.0, 0.0),
+    "locker": ("0.32, 0.4, 0.3", 0.6, 0.3),
 }
 
 nodes = []  # (name, type, parent, props list)
@@ -69,7 +70,10 @@ span(g, "SouthWallWest", -12, -1.5, 0, B, -14.6, -14, "concrete")
 span(g, "SouthWallEast", 1.5, 12, 0, B, -14.6, -14, "concrete")
 span(g, "DoorLintel", -1.5, 1.5, 3, B, -14.6, -14, "concrete")
 span(g, "NorthWall", -12, 12, 0, B, -26, -25.4, "concrete")
-span(g, "WestWall", -12, -11.4, 0, B, -26, -14, "concrete")
+# West wall with the doorway into the player wing (Milestone 8).
+span(g, "WestWallNorth", -12, -11.4, 0, B, -26, -19.6, "concrete")
+span(g, "WestWallSouth", -12, -11.4, 0, B, -17.7, -14, "concrete")
+span(g, "WestDoorLintel", -12, -11.4, 2.6, B, -19.6, -17.7, "concrete")
 span(g, "EastWall", 11.4, 12, 0, B, -26, -14, "concrete")
 span(g, "Roof", -12.2, 12.2, B, B + 0.4, -26.2, -13.8, "concrete")
 span(g, "CellHeader", -11.4, 11.4, 3, B, -22.15, -21.85, "paint")
@@ -104,6 +108,51 @@ for c in range(6):
     span(g, f"Cell{n}UpperMattress", bx0 + 0.05, bx0 + 0.85, 1.53, 1.63, -25.35, -23.45, "mattress")
     span(g, f"Cell{n}BunkPost", bx0 + 0.84, bx0 + 0.9, 0.42, 1.45, -23.46, -23.4, "metal")
     span(g, f"Cell{n}Toilet", x1 - 0.55, x1 - 0.1, 0, 0.45, -25.4, -24.85, "white")
+
+
+# ---- The player wing (Milestone 8): one single cell for each inmate player. ----
+# West of the cell block, through a doorway in its west wall (from the day room).
+# A corridor runs west with 12 cells on each side: W1-W12 on the north side and
+# W13-W24 on the south side, numbered from the day-room end. Each cell has a bunk
+# and a footlocker (the player's cell stash). Its own combiner, so the prison's
+# CSG doesn't get bigger; it has collision and is part of the navigation mesh.
+WING_CELLS = 12            # per side
+CW = 2.4                   # cell width (between divider centres)
+WX1 = -12.0                # the cell block's outer west wall
+WX0 = WX1 - CW * WING_CELLS
+WH = 3.6
+NZ0, NZ1 = -23.1, -20.05   # north row: back wall outer edge .. front wall inner edge (cell interior -22.95..-20.05)
+SZ0, SZ1 = -17.25, -14.6   # south row: front wall .. back wall outer edge (interior -17.25..-14.75)
+CZ0, CZ1 = -19.9, -17.4    # corridor
+node("PlayerWing", "CSGCombiner3D", ".", "use_collision = true", '__groups="navmesh_source"')
+w = "PlayerWing"
+span(w, "WingFloor", WX0 - 0.15, WX1, -0.4, 0, NZ0, SZ1, "floor")
+span(w, "WingRoof", WX0 - 0.35, WX1, WH, WH + 0.3, NZ0 - 0.2, SZ1 + 0.1, "concrete")
+span(w, "WingNorthWall", WX0 - 0.15, WX1, 0, WH, NZ0, NZ0 + 0.15, "concrete")
+span(w, "WingSouthWall", WX0 - 0.15, WX1, 0, WH, SZ1 - 0.15, SZ1, "concrete")
+span(w, "WingEndWall", WX0 - 0.15, WX0, 0, WH, NZ0, SZ1, "concrete")
+player_cells = []   # (id, row, x0, x1) interior x range
+for k in range(WING_CELLS):
+    xb = WX1 - CW * k          # east edge (day-room side)
+    xa = xb - CW
+    span(w, f"WingDividerN{k}", xa - 0.075, xa + 0.075, 0, WH, NZ0 + 0.15, -19.9, "paint")
+    span(w, f"WingDividerS{k}", xa - 0.075, xa + 0.075, 0, WH, CZ1, SZ1 - 0.15, "paint")
+    for row, fz0, fz1 in (("N", -20.05, -19.9), ("S", -17.4, -17.25)):
+        n = k + 1 if row == "N" else k + 1 + WING_CELLS
+        cid = f"W{n}"
+        ix0, ix1 = xa + 0.075, xb - (0.075 if k > 0 else 0.0)
+        door0 = ix1 - 1.0
+        span(w, f"{cid}Front", ix0, door0, 0, WH, fz0, fz1, "paint")
+        span(w, f"{cid}Lintel", door0, ix1, 2.4, WH, fz0, fz1, "paint")
+        if row == "N":
+            bz0, bz1, lz0, lz1 = -22.95, -22.05, -22.05, -21.6
+        else:
+            bz0, bz1, lz0, lz1 = -15.65, -14.75, -16.1, -15.65
+        span(w, f"{cid}Bunk", ix0 + 0.05, ix0 + 2.0, 0, 0.42, bz0, bz1, "metal")
+        span(w, f"{cid}Mattress", ix0 + 0.1, ix0 + 1.95, 0.42, 0.52, bz0 + 0.05, bz1 - 0.05, "mattress")
+        span(w, f"{cid}Locker", ix0 + 0.1, ix0 + 0.75, 0, 0.5, lz0, lz1, "locker")
+        span(w, f"{cid}LockerLid", ix0 + 0.08, ix0 + 0.77, 0.5, 0.55, lz0 - 0.02, lz1 + 0.02, "metal")
+        player_cells.append((cid, row, ix0, ix1, door0, lz0, lz1))
 
 # Day room tables (steel, bolted down).
 g = group("DayRoom")
@@ -196,6 +245,8 @@ out.append('[ext_resource type="Script" path="res://scripts/officer/incident_rep
 out.append('[ext_resource type="Script" path="res://scripts/officer/discipline.gd" id="9_discipline"]\n')
 out.append('[ext_resource type="Script" path="res://scripts/raid/deploy_point.gd" id="10_deploy"]\n')
 out.append('[ext_resource type="Script" path="res://scripts/raid/instance_manager.gd" id="11_instances"]\n')
+out.append('[ext_resource type="Script" path="res://scripts/items/inventory_service.gd" id="12_inventory"]\n')
+out.append('[ext_resource type="Script" path="res://scripts/items/supply_shelf.gd" id="13_shelf"]\n')
 import os
 NAVMESH = os.path.join(os.path.dirname(os.path.abspath(OUT)), "test_yard_navmesh.res")
 HAVE_NAV = os.path.exists(NAVMESH)
@@ -216,6 +267,8 @@ out.append('[node name="WorldEnvironment" type="WorldEnvironment" parent="."]\ne
 out.append(f'[node name="Sun" type="DirectionalLight3D" parent="."]\ntransform = {tf(euler_basis(math.radians(-52), math.radians(-35), 0), (0, 20, 0))}\nlight_energy = 0.85\nshadow_enabled = true\ndirectional_shadow_mode = 1\ndirectional_shadow_max_distance = 40.0\n')
 for i, x in enumerate((-6, 6), start=1):
     out.append(f'[node name="CellBlockLight{i}" type="OmniLight3D" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {x}, 4.0, -19.5)\nlight_color = Color(1, 0.95, 0.85, 1)\nlight_energy = 1.4\nomni_range = 9.0\n')
+for i, x in enumerate((-15.5, -22.5, -29.5, -36.5), start=1):
+    out.append(f'[node name="WingLight{i}" type="OmniLight3D" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, {x}, 3.1, -18.65)\nlight_color = Color(1, 0.95, 0.85, 1)\nlight_energy = 1.2\nomni_range = 7.0\n')
 out.append('[node name="OuterGround" type="MeshInstance3D" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)\ncast_shadow = 0\nmesh = SubResource("outer_ground_mesh")\n')
 for name, typ, parent, props in nodes:
     groups = "".join(p[9:] for p in props if p.startswith("__groups="))
@@ -242,7 +295,7 @@ def face(px, pz, tx, tz):
     return math.atan2(-(tx - px), -(tz - pz))
 spot_areas = {}
 def spot(area, name, x, z, yaw=0.0, seat=None, label=None):
-    spot_areas.setdefault(area, []).append((name, x, z, yaw, seat, label))
+    spot_areas.setdefault(area, []).append((name, x, z, yaw, seat, label, None, None, None))
 
 for c in range(6):
     cid = f"C{c+1}"
@@ -292,6 +345,16 @@ for name, label, x, z in (("DayRoom", "Day room", 0.0, -16.2), ("CellRow", "Cell
                           ("YardTables", "Yard tables", -6.8, 1.5), ("Court", "Basketball court", 10.0, 7.0),
                           ("Tower", "Guard tower", -13.2, 9.2)):
     spot("checkpoints", name, x, z, 0.0, None, label)
+# The player wing's cells: one marker per cell where a player stands to open the
+# footlocker (their stash), with the cell's inside as a box and its door spot.
+for cid, row, ix0, ix1, door0, lz0, lz1 in player_cells:
+    north = row == "N"
+    lx, lz = ix0 + 0.43, (lz1 + 0.45) if north else (lz0 - 0.45)
+    box = (ix0, -22.95 if north else -17.25, ix1, -20.05 if north else -14.75)
+    door = (door0 + 0.5, -19.3 if north else -17.95)
+    spot_areas.setdefault("player_cells", []).append((cid, lx, lz, 0.0 if not north else math.pi, None, None, box, door, ((ix0 + 0.425), (lz0 + lz1) / 2)))
+spot("zone_wing", "Min", WX0, CZ0 - 3.1)
+spot("zone_wing", "Max", WX1, CZ1 + 2.7)
 # The cell block's inside, as two corner markers (used to tell inside from outside).
 spot("zone_cellblock", "Min", -11.4, -25.4)
 spot("zone_cellblock", "Max", 11.4, -14.6)
@@ -299,10 +362,14 @@ spot("zone_cellblock", "Max", 11.4, -14.6)
 out.append('[node name="Spots" type="Node3D" parent="."]\n')
 for area, items in spot_areas.items():
     out.append(f'[node name="{area}" type="Node3D" parent="Spots"]\n')
-    for name, x, z, yaw, seat, label in items:
+    for name, x, z, yaw, seat, label, cbox, cdoor, locker in items:
         b = euler_basis(0, yaw, 0)
         extra = f"\nmetadata/seat = Vector3({seat[0]:.3f}, {seat[1]:.3f}, {seat[2]:.3f})" if seat else ""
         extra += f'\nmetadata/label = "{label}"' if label else ""
+        if cbox:
+            extra += f"\nmetadata/box = Vector4({cbox[0]:.3f}, {cbox[1]:.3f}, {cbox[2]:.3f}, {cbox[3]:.3f})"
+            extra += f"\nmetadata/door = Vector3({cdoor[0]:.3f}, 0, {cdoor[1]:.3f})"
+            extra += f"\nmetadata/locker = Vector3({locker[0]:.3f}, 0.5, {locker[1]:.3f})"
         out.append(f'[node name="{name}" type="Marker3D" parent="Spots/{area}"]\ntransform = {tf(b, (round(x, 3), 0.0, round(z, 3)))}{extra}\n')
 
 # ---- Simulation (server logic) and NPC bodies ----
@@ -313,6 +380,7 @@ out.append('[node name="Interactions" type="Node" parent="Simulation"]\nscript =
 out.append('[node name="OfficerDuties" type="Node" parent="Simulation"]\nscript = ExtResource("7_duties")\n')
 out.append('[node name="IncidentReports" type="Node" parent="Simulation"]\nscript = ExtResource("8_reports")\n')
 out.append('[node name="Discipline" type="Node" parent="Simulation"]\nscript = ExtResource("9_discipline")\n')
+out.append('[node name="Inventory" type="Node" parent="Simulation"]\nscript = ExtResource("12_inventory")\n')
 out.append('[node name="Npcs" type="Node3D" parent="."]\n')
 out.append('[node name="NpcSpawner" type="MultiplayerSpawner" parent="."]\n_spawnable_scenes = PackedStringArray("res://scenes/npc/npc.tscn")\nspawn_path = NodePath("../Npcs")\n')
 
@@ -322,6 +390,10 @@ out.append('[node name="NpcSpawner" type="MultiplayerSpawner" parent="."]\n_spaw
 out.append(f'[node name="DeployPoint" type="Node3D" parent="."]\ntransform = {tf(euler_basis(0, -math.pi / 2, 0), (17.9, 0.0, 11.0))}\nscript = ExtResource("10_deploy")\n')
 out.append('[node name="Instances" type="Node3D" parent="."]\nscript = ExtResource("11_instances")\n')
 out.append('[node name="InstanceSpawner" type="MultiplayerSpawner" parent="."]\n_spawnable_scenes = PackedStringArray("res://scenes/raid/raid_test.tscn")\nspawn_path = NodePath("../Instances")\n')
+# ---- Milestone 8: the test supply shelf by the east wall, near the hatch (test items only;
+# there's no loot yet). Built in code (supply_shelf.gd); its collision box isn't in the
+# navigation mesh's source group, so NPC routes are unchanged.
+out.append(f'[node name="SupplyShelf" type="Node3D" parent="."]\ntransform = {tf(euler_basis(0, -math.pi / 2, 0), (17.75, 0.0, 6.6))}\nscript = ExtResource("13_shelf")\n')
 print("spots:", {a: len(v) for a, v in spot_areas.items()})
 
 with open(OUT, "w") as f:

@@ -75,7 +75,9 @@ Needs Godot's 4.5.1 export templates (Editor > Manage Export Templates > Downloa
 `windows_release_x86_64.exe` and `windows_release_x86_64_console.exe` from the official
 `Godot_v4.5.1-stable_export_templates.tpz` into the export_templates/4.5.1.stable folder).
 The preset is in `export_presets.cfg` (one .exe with the game inside, plus a console wrapper;
-tools, tests and docs left out):
+tools, tests and docs left out; `data/items/*.json` is listed in the preset's "include" filter,
+because Godot only packs non-resource files that are listed there: a new kind of data file needs
+adding there too):
 ```
 godot --headless --path . --export-release "Windows Desktop" build/windows/TheYard.exe
 ```

@@ -1,0 +1,81 @@
+{
+	"comment": "Item definitions and inventory sizes (Milestone 8). Server and client must have the same file: it is part of the data fingerprint checked when a player joins. Ids are permanent: never rename or reuse one (saves store them).",
+	"catalog_version": 1,
+	"backpack_slots": 12,
+	"stash_slots": 24,
+	"categories": {
+		"medical": "Medical",
+		"material": "Material",
+		"food": "Food",
+		"tool": "Tool"
+	},
+	"items": [
+		{
+			"id": "bandage",
+			"name": "Bandages",
+			"description": "A roll of clean bandages. (Healing comes in a later milestone.)",
+			"category": "medical",
+			"icon": {"glyph": "BD", "color": "#d9d4c7"},
+			"max_stack": 5,
+			"slots": 1,
+			"stashable": true,
+			"tradeable": true
+		},
+		{
+			"id": "metal_scrap",
+			"name": "Metal scraps",
+			"description": "Bent offcuts of sheet steel and wire.",
+			"category": "material",
+			"icon": {"glyph": "MS", "color": "#8a9096"},
+			"max_stack": 20,
+			"slots": 1,
+			"stashable": true,
+			"tradeable": true
+		},
+		{
+			"id": "electronics",
+			"name": "Electronic components",
+			"description": "Resistors, a relay, a few chips pulled from a dead radio.",
+			"category": "material",
+			"icon": {"glyph": "EC", "color": "#4fae6b"},
+			"max_stack": 10,
+			"slots": 1,
+			"stashable": true,
+			"tradeable": true
+		},
+		{
+			"id": "fabric",
+			"name": "Fabric",
+			"description": "Strips of prison-issue cloth.",
+			"category": "material",
+			"icon": {"glyph": "FB", "color": "#c98a4b"},
+			"max_stack": 10,
+			"slots": 1,
+			"stashable": true,
+			"tradeable": true
+		},
+		{
+			"id": "food_supplies",
+			"name": "Food supplies",
+			"description": "Commissary noodles and a tin of something.",
+			"category": "food",
+			"icon": {"glyph": "FD", "color": "#d6b84a"},
+			"max_stack": 5,
+			"slots": 1,
+			"stashable": true,
+			"tradeable": true
+		},
+		{
+			"id": "basic_tool",
+			"name": "Basic tool",
+			"description": "A battered multi-tool. Big enough to take two backpack slots.",
+			"category": "tool",
+			"icon": {"glyph": "TL", "color": "#b5463c"},
+			"max_stack": 1,
+			"slots": 2,
+			"stashable": true,
+			"tradeable": true
+		}
+	],
+	"test_supplies": [["bandage", 2], ["metal_scrap", 8], ["electronics", 3], ["fabric", 4], ["food_supplies", 2], ["basic_tool", 1]]
+}

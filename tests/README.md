@@ -28,6 +28,12 @@ into Godot's user folder. They don't touch other worlds or keys.
 | `scenarios/m6_saves.sh` | Save versions: old saves (M2–M5 fixtures) migrate with a backup; newer, damaged and unmigratable saves are refused and untouched; `--fresh` archives |
 | `scenarios/m7_instances.sh` | Scavenging instances with 5 real clients: shared run, separate runs, prison player, late join, forged cross-space requests, returns, closing, re-creating |
 | `scenarios/m7_capacity.sh` | 21 real clients (21 game processes): 20 fit in a run, the 21st is refused, the run closes, a fresh one starts |
+| `driver/m8_unit.gd` | **Simulated** (one process, no network): item rules (stacks, splits, combines, swaps, 2-slot items, partial moves, full, refusals, replays, audits), leases (refusal, expiry, takeover, stale server can't write, stale lock folder), the journal's recovery after an interruption at every step, the crash-safe writer's fallback |
+| `scenarios/m8_inventory.sh` | 3 **real clients** (Ann, Cal, Bea): bundles, filling, stack limits, combine, split, partial moves, full, stash in/out, privacy (another inmate and an officer at Ann's footlocker), forged/repeated/replayed requests, reconnect, server restart (checker: `m8_inventory_check.py`) |
+| `scenarios/m8_host.sh` | Host mode (the host plays) with a real client: both take items, each uses their own stash, the host restarts and keeps everything |
+| `scenarios/m8_leases.sh` | Two **real server processes** sharing the profile folder and real clients with one player key: refusal while leased, clean handover, `kill -9` and expiry/takeover, a frozen (SIGSTOP) server that wakes up after losing its lease and writes nothing |
+| `scenarios/m8_crash.sh` | **Real servers** stopped dead (`--test-crash-at`) at 9 points inside inventory saves, then restarted: the items are always in exactly one place, once, and each change fully done or not at all |
+| `visual/m8shots.sh` | Screenshots: the supply shelf, the backpack screen, splitting, the player wing, a cell's footlocker, backpack and stash |
 | `perf/m7_perf.sh` | Server CPU and memory with 21 clients: all in the prison, 20 in one run, three runs of 7 (Linux; not in run_all) |
 | `scenarios/m6_profiles.sh` | Player profiles: create, rejoin, restart, shared key, damaged profile, kept out of world saves |
 | `check.py` | Reads the M4/M5 scenario logs and checks what must have happened (`python3 tests/check.py m5run`) |

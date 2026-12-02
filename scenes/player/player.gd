@@ -140,7 +140,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		spring_arm.rotation.x = clampf(spring_arm.rotation.x - event.relative.y * MOUSE_SENSITIVITY, PITCH_MIN, PITCH_MAX)
 	elif event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED \
+			and not get_tree().root.get_meta("inventory_open", false):  # (the inventory screen keeps the mouse)
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 

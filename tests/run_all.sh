@@ -1,9 +1,11 @@
 #!/bin/bash
 # Runs every automated test: the script parse check, the multiplayer scenarios
 # (headless servers and clients on 127.0.0.1), the log checks and the Milestone 6
-# save and profile tests, and the Milestone 7 instance tests. Takes about 15 minutes. Exits 1 if anything failed.
+# save and profile tests, the Milestone 7 instance tests and the Milestone 8 inventory,
+# lease and crash tests. Takes about 25 minutes. Exits 1 if anything failed.
 #   GODOT=/path/to/Godot_v4.5.1 tests/run_all.sh          (default: "godot" on PATH)
-#   tests/run_all.sh quick        just the parse check, the M6 tests and the M7 instance test (about 3 minutes)
+#   tests/run_all.sh quick        just the parse check, the M6 tests, the M7 instance test and the
+#                                 M8 unit and inventory tests (about 6 minutes)
 cd "$(dirname "$0")/.."
 G="${GODOT:-godot}"
 export OUT="${OUT:-$PWD/tests/out}"
@@ -28,8 +30,13 @@ fi
 run m6_saves tests/scenarios/m6_saves.sh
 run m6_profiles tests/scenarios/m6_profiles.sh
 run m7_instances tests/scenarios/m7_instances.sh
+run m8_unit "$G" --headless --path . -s res://tests/driver/m8_unit.gd   # simulated: item rules, leases, journal recovery
+run m8_inventory tests/scenarios/m8_inventory.sh                          # real clients
+run m8_host tests/scenarios/m8_host.sh                                    # host mode + a real client
 if [ "$1" != "quick" ]; then
 	run m7_capacity tests/scenarios/m7_capacity.sh   # 21 real clients: about 1 minute, heavy on CPU
+	run m8_leases tests/scenarios/m8_leases.sh       # two real servers sharing profiles: about 2 minutes
+	run m8_crash tests/scenarios/m8_crash.sh         # servers killed mid-save: about 4 minutes
 fi
 echo
 echo "=== Summary"

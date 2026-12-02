@@ -1,10 +1,11 @@
 #!/bin/bash
 source "$(dirname "$0")/_common.sh"
 # Milestone 4 multiplayer test: dedicated server, two officer players and one inmate player.
+# (Since Milestone 8 an inmate player's cell is in the player wing: Dex has W1, door at -12.5, -19.3.)
 P=7861
 "$G" --headless --path . -s "$D" -- --server --port=$P --world=m4test --fresh --timescale=12 --start=06:10 --tag=S --quitat=60 --logevery=100 \
   --tp=4,Morgan:8.5:-15.0 --tp=4,Reyes:0:-16.2 --tp=4,Dex:-7:2 --do=6,board --tp=8,Reyes:-6:-20.8 \
-  --do=19,npcs --tp=22,Dex:2.15:-21.35 --tp=23,Reyes:9:-15.4 \
+  --do=19,npcs --tp=22,Dex:-12.5:-19.3 --tp=23,Reyes:9:-15.4 \
   --tp=25.5,Morgan:10:7 --tpnpc=27,Morgan:pops --tp=27.5,Reyes:-6.8:1.5 --tp=29.5,Reyes:10:7.3 --tpnpc=30,Morgan:kevin --tp=31.5,Reyes:-13.2:9.2 \
   --tpnpc=33,Morgan:fifty --tpnpc=36,Morgan:kevin --tpnpc=39,Morgan:callahan \
   --tp=41,Reyes:5:-17.5 --tp=41,Morgan:6:-16.3 --tp=41,Dex:10.8:-17.6 --tpnpc=48,Dex:kevin --do=42,bench --do=54,bench \

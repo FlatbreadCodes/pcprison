@@ -20,6 +20,10 @@
 
 [ext_resource type="Script" path="res://scripts/raid/instance_manager.gd" id="11_instances"]
 
+[ext_resource type="Script" path="res://scripts/items/inventory_service.gd" id="12_inventory"]
+
+[ext_resource type="Script" path="res://scripts/items/supply_shelf.gd" id="13_shelf"]
+
 [ext_resource type="NavigationMesh" path="res://scenes/world/test_yard_navmesh.res" id="4_navmesh"]
 
 [sub_resource type="StandardMaterial3D" id="mat_asphalt"]
@@ -58,6 +62,11 @@ roughness = 0.9
 [sub_resource type="StandardMaterial3D" id="mat_dirt"]
 albedo_color = Color(0.36, 0.33, 0.26, 1)
 roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_locker"]
+albedo_color = Color(0.32, 0.4, 0.3, 1)
+roughness = 0.6
+metallic = 0.3
 
 [sub_resource type="StandardMaterial3D" id="mat_lamp"]
 shading_mode = 0
@@ -108,6 +117,30 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 4.0, -19.5)
 light_color = Color(1, 0.95, 0.85, 1)
 light_energy = 1.4
 omni_range = 9.0
+
+[node name="WingLight1" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.5, 3.1, -18.65)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 1.2
+omni_range = 7.0
+
+[node name="WingLight2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.5, 3.1, -18.65)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 1.2
+omni_range = 7.0
+
+[node name="WingLight3" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 3.1, -18.65)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 1.2
+omni_range = 7.0
+
+[node name="WingLight4" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.5, 3.1, -18.65)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 1.2
+omni_range = 7.0
 
 [node name="OuterGround" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
@@ -178,9 +211,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, -25.7)
 size = Vector3(24, 4.5, 0.6)
 material = SubResource("mat_concrete")
 
-[node name="WestWall" type="CSGBox3D" parent="Structure/CellBlock"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.7, 2.25, -20)
-size = Vector3(0.6, 4.5, 12)
+[node name="WestWallNorth" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.7, 2.25, -22.8)
+size = Vector3(0.6, 4.5, 6.4)
+material = SubResource("mat_concrete")
+
+[node name="WestWallSouth" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.7, 2.25, -15.85)
+size = Vector3(0.6, 4.5, 3.7)
+material = SubResource("mat_concrete")
+
+[node name="WestDoorLintel" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.7, 3.55, -18.65)
+size = Vector3(0.6, 1.9, 1.9)
 material = SubResource("mat_concrete")
 
 [node name="EastWall" type="CSGBox3D" parent="Structure/CellBlock"]
@@ -869,6 +912,874 @@ material = SubResource("mat_metal")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.075, 0.225, -25.125)
 size = Vector3(0.45, 0.45, 0.55)
 material = SubResource("mat_white")
+
+[node name="PlayerWing" type="CSGCombiner3D" parent="." groups=["navmesh_source"]]
+use_collision = true
+
+[node name="WingFloor" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.475, -0.2, -18.85)
+size = Vector3(28.95, 0.4, 8.5)
+material = SubResource("mat_floor")
+
+[node name="WingRoof" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.575, 3.75, -18.9)
+size = Vector3(29.15, 0.3, 8.8)
+material = SubResource("mat_concrete")
+
+[node name="WingNorthWall" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.475, 1.8, -23.025)
+size = Vector3(28.95, 3.6, 0.15)
+material = SubResource("mat_concrete")
+
+[node name="WingSouthWall" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.475, 1.8, -14.675)
+size = Vector3(28.95, 3.6, 0.15)
+material = SubResource("mat_concrete")
+
+[node name="WingEndWall" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.875, 1.8, -18.85)
+size = Vector3(0.15, 3.6, 8.5)
+material = SubResource("mat_concrete")
+
+[node name="WingDividerN0" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS0" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W1Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6625, 1.8, -19.975)
+size = Vector3(1.325, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W1Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W1Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.3, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W1Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.3, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W1Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.9, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W1LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.9, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W13Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.6625, 1.8, -17.325)
+size = Vector3(1.325, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W13Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W13Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.3, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W13Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.3, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W13Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.9, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W13LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.9, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN1" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.8, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS1" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.8, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W2Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.1, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W2Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.975, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W2Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.7, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W2Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.7, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W2Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.3, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W2LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.3, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W14Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.1, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W14Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.975, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W14Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.7, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W14Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.7, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W14Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.3, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W14LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.3, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN2" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS2" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W3Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W3Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.375, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W3Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.1, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W3Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.1, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W3Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.7, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W3LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.7, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W15Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.5, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W15Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.375, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W15Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.1, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W15Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.1, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W15Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.7, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W15LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.7, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN3" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.6, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS3" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.6, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W4Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.9, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W4Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.775, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W4Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W4Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W4Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.1, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W4LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.1, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W16Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.9, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W16Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.775, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W16Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W16Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W16Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.1, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W16LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.1, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN4" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS4" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W5Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.3, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W5Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.175, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W5Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.9, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W5Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.9, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W5Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W5LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W17Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.3, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W17Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.175, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W17Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.9, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W17Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.9, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W17Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W17LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN5" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.4, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS5" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.4, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W6Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.7, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W6Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.575, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W6Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.3, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W6Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.3, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W6Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.9, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W6LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.9, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W18Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.7, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W18Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.575, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W18Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.3, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W18Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.3, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W18Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.9, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W18LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.9, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN6" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.8, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS6" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.8, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W7Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.1, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W7Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.975, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W7Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.7, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W7Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.7, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W7Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.3, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W7LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.3, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W19Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.1, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W19Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.975, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W19Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.7, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W19Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.7, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W19Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.3, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W19LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.3, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN7" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.2, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS7" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.2, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W8Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.5, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W8Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.375, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W8Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W8Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W8Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.7, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W8LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.7, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W20Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.5, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W20Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.375, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W20Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W20Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.1, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W20Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.7, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W20LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.7, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN8" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.6, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS8" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.6, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W9Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.9, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W9Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.775, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W9Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W9Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W9Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.1, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W9LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.1, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W21Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.9, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W21Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.775, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W21Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W21Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -32.5, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W21Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.1, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W21LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.1, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN9" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS9" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W10Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.3, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W10Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.175, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W10Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.9, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W10Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.9, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W10Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.5, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W10LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.5, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W22Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.3, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W22Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.175, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W22Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.9, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W22Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -34.9, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W22Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.5, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W22LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.5, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN10" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.4, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS10" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.4, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W11Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.7, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W11Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.575, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W11Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.3, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W11Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.3, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W11Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.9, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W11LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.9, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W23Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.7, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W23Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36.575, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W23Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.3, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W23Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.3, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W23Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.9, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W23LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.9, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="WingDividerN11" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.8, 1.8, -21.425)
+size = Vector3(0.15, 3.6, 3.05)
+material = SubResource("mat_paint")
+
+[node name="WingDividerS11" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.8, 1.8, -16.075)
+size = Vector3(0.15, 3.6, 2.65)
+material = SubResource("mat_paint")
+
+[node name="W12Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.1, 1.8, -19.975)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W12Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.975, 3, -19.975)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W12Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.7, 0.21, -22.5)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W12Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.7, 0.47, -22.5)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W12Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.3, 0.25, -21.825)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W12LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.3, 0.525, -21.825)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
+
+[node name="W24Front" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.1, 1.8, -17.325)
+size = Vector3(1.25, 3.6, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W24Lintel" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38.975, 3, -17.325)
+size = Vector3(1, 1.2, 0.15)
+material = SubResource("mat_paint")
+
+[node name="W24Bunk" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.7, 0.21, -15.2)
+size = Vector3(1.95, 0.42, 0.9)
+material = SubResource("mat_metal")
+
+[node name="W24Mattress" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39.7, 0.47, -15.2)
+size = Vector3(1.85, 0.1, 0.8)
+material = SubResource("mat_mattress")
+
+[node name="W24Locker" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.3, 0.25, -15.875)
+size = Vector3(0.65, 0.5, 0.45)
+material = SubResource("mat_locker")
+
+[node name="W24LockerLid" type="CSGBox3D" parent="PlayerWing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.3, 0.525, -15.875)
+size = Vector3(0.69, 0.05, 0.49)
+material = SubResource("mat_metal")
 
 [node name="DayRoom" type="CSGCombiner3D" parent="Structure"]
 
@@ -1658,6 +2569,160 @@ metadata/label = "Basketball court"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.2, 0, 9.2)
 metadata/label = "Guard tower"
 
+[node name="player_cells" type="Node3D" parent="Spots"]
+
+[node name="W1" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -13.89, 0, -21.15)
+metadata/box = Vector4(-14.325, -22.950, -12.000, -20.050)
+metadata/door = Vector3(-12.500, 0, -19.300)
+metadata/locker = Vector3(-13.900, 0.5, -21.825)
+
+[node name="W13" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.89, 0, -16.55)
+metadata/box = Vector4(-14.325, -17.250, -12.000, -14.750)
+metadata/door = Vector3(-12.500, 0, -17.950)
+metadata/locker = Vector3(-13.900, 0.5, -15.875)
+
+[node name="W2" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -16.3, 0, -21.15)
+metadata/box = Vector4(-16.725, -22.950, -14.475, -20.050)
+metadata/door = Vector3(-14.975, 0, -19.300)
+metadata/locker = Vector3(-16.300, 0.5, -21.825)
+
+[node name="W14" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.3, 0, -16.55)
+metadata/box = Vector4(-16.725, -17.250, -14.475, -14.750)
+metadata/door = Vector3(-14.975, 0, -17.950)
+metadata/locker = Vector3(-16.300, 0.5, -15.875)
+
+[node name="W3" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -18.7, 0, -21.15)
+metadata/box = Vector4(-19.125, -22.950, -16.875, -20.050)
+metadata/door = Vector3(-17.375, 0, -19.300)
+metadata/locker = Vector3(-18.700, 0.5, -21.825)
+
+[node name="W15" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.7, 0, -16.55)
+metadata/box = Vector4(-19.125, -17.250, -16.875, -14.750)
+metadata/door = Vector3(-17.375, 0, -17.950)
+metadata/locker = Vector3(-18.700, 0.5, -15.875)
+
+[node name="W4" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -21.09, 0, -21.15)
+metadata/box = Vector4(-21.525, -22.950, -19.275, -20.050)
+metadata/door = Vector3(-19.775, 0, -19.300)
+metadata/locker = Vector3(-21.100, 0.5, -21.825)
+
+[node name="W16" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21.09, 0, -16.55)
+metadata/box = Vector4(-21.525, -17.250, -19.275, -14.750)
+metadata/door = Vector3(-19.775, 0, -17.950)
+metadata/locker = Vector3(-21.100, 0.5, -15.875)
+
+[node name="W5" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -23.5, 0, -21.15)
+metadata/box = Vector4(-23.925, -22.950, -21.675, -20.050)
+metadata/door = Vector3(-22.175, 0, -19.300)
+metadata/locker = Vector3(-23.500, 0.5, -21.825)
+
+[node name="W17" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.5, 0, -16.55)
+metadata/box = Vector4(-23.925, -17.250, -21.675, -14.750)
+metadata/door = Vector3(-22.175, 0, -17.950)
+metadata/locker = Vector3(-23.500, 0.5, -15.875)
+
+[node name="W6" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -25.89, 0, -21.15)
+metadata/box = Vector4(-26.325, -22.950, -24.075, -20.050)
+metadata/door = Vector3(-24.575, 0, -19.300)
+metadata/locker = Vector3(-25.900, 0.5, -21.825)
+
+[node name="W18" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.89, 0, -16.55)
+metadata/box = Vector4(-26.325, -17.250, -24.075, -14.750)
+metadata/door = Vector3(-24.575, 0, -17.950)
+metadata/locker = Vector3(-25.900, 0.5, -15.875)
+
+[node name="W7" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -28.3, 0, -21.15)
+metadata/box = Vector4(-28.725, -22.950, -26.475, -20.050)
+metadata/door = Vector3(-26.975, 0, -19.300)
+metadata/locker = Vector3(-28.300, 0.5, -21.825)
+
+[node name="W19" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.3, 0, -16.55)
+metadata/box = Vector4(-28.725, -17.250, -26.475, -14.750)
+metadata/door = Vector3(-26.975, 0, -17.950)
+metadata/locker = Vector3(-28.300, 0.5, -15.875)
+
+[node name="W8" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -30.7, 0, -21.15)
+metadata/box = Vector4(-31.125, -22.950, -28.875, -20.050)
+metadata/door = Vector3(-29.375, 0, -19.300)
+metadata/locker = Vector3(-30.700, 0.5, -21.825)
+
+[node name="W20" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30.7, 0, -16.55)
+metadata/box = Vector4(-31.125, -17.250, -28.875, -14.750)
+metadata/door = Vector3(-29.375, 0, -17.950)
+metadata/locker = Vector3(-30.700, 0.5, -15.875)
+
+[node name="W9" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -33.09, 0, -21.15)
+metadata/box = Vector4(-33.525, -22.950, -31.275, -20.050)
+metadata/door = Vector3(-31.775, 0, -19.300)
+metadata/locker = Vector3(-33.100, 0.5, -21.825)
+
+[node name="W21" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -33.09, 0, -16.55)
+metadata/box = Vector4(-33.525, -17.250, -31.275, -14.750)
+metadata/door = Vector3(-31.775, 0, -17.950)
+metadata/locker = Vector3(-33.100, 0.5, -15.875)
+
+[node name="W10" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -35.49, 0, -21.15)
+metadata/box = Vector4(-35.925, -22.950, -33.675, -20.050)
+metadata/door = Vector3(-34.175, 0, -19.300)
+metadata/locker = Vector3(-35.500, 0.5, -21.825)
+
+[node name="W22" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -35.49, 0, -16.55)
+metadata/box = Vector4(-35.925, -17.250, -33.675, -14.750)
+metadata/door = Vector3(-34.175, 0, -17.950)
+metadata/locker = Vector3(-35.500, 0.5, -15.875)
+
+[node name="W11" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -37.9, 0, -21.15)
+metadata/box = Vector4(-38.325, -22.950, -36.075, -20.050)
+metadata/door = Vector3(-36.575, 0, -19.300)
+metadata/locker = Vector3(-37.900, 0.5, -21.825)
+
+[node name="W23" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37.9, 0, -16.55)
+metadata/box = Vector4(-38.325, -17.250, -36.075, -14.750)
+metadata/door = Vector3(-36.575, 0, -17.950)
+metadata/locker = Vector3(-37.900, 0.5, -15.875)
+
+[node name="W12" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(-1, 0, 1.225e-16, 0, 1, 0, -1.225e-16, 0, -1, -40.3, 0, -21.15)
+metadata/box = Vector4(-40.725, -22.950, -38.475, -20.050)
+metadata/door = Vector3(-38.975, 0, -19.300)
+metadata/locker = Vector3(-40.300, 0.5, -21.825)
+
+[node name="W24" type="Marker3D" parent="Spots/player_cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.3, 0, -16.55)
+metadata/box = Vector4(-40.725, -17.250, -38.475, -14.750)
+metadata/door = Vector3(-38.975, 0, -17.950)
+metadata/locker = Vector3(-40.300, 0.5, -15.875)
+
+[node name="zone_wing" type="Node3D" parent="Spots"]
+
+[node name="Min" type="Marker3D" parent="Spots/zone_wing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40.8, 0, -23)
+
+[node name="Max" type="Marker3D" parent="Spots/zone_wing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -14.7)
+
 [node name="zone_cellblock" type="Node3D" parent="Spots"]
 
 [node name="Min" type="Marker3D" parent="Spots/zone_cellblock"]
@@ -1686,6 +2751,9 @@ script = ExtResource("8_reports")
 [node name="Discipline" type="Node" parent="Simulation"]
 script = ExtResource("9_discipline")
 
+[node name="Inventory" type="Node" parent="Simulation"]
+script = ExtResource("12_inventory")
+
 [node name="Npcs" type="Node3D" parent="."]
 
 [node name="NpcSpawner" type="MultiplayerSpawner" parent="."]
@@ -1702,3 +2770,7 @@ script = ExtResource("11_instances")
 [node name="InstanceSpawner" type="MultiplayerSpawner" parent="."]
 _spawnable_scenes = PackedStringArray("res://scenes/raid/raid_test.tscn")
 spawn_path = NodePath("../Instances")
+
+[node name="SupplyShelf" type="Node3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, 17.75, 0, 6.6)
+script = ExtResource("13_shelf")
