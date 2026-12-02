@@ -44,6 +44,15 @@ var def: NpcDefinition
 @onready var speech: Label3D = $Speech
 
 
+func _enter_tree() -> void:
+	if multiplayer.is_server():
+		# NPCs live in the prison hub: only peers whose player is in the hub get them.
+		$StateSync.visibility_update_mode = MultiplayerSynchronizer.VISIBILITY_PROCESS_NONE
+		$StateSync.add_visibility_filter(func(peer: int) -> bool:
+			var manager := get_tree().get_first_node_in_group("instance_manager")
+			return manager == null or manager.space_of_peer(peer) == 0)
+
+
 func _ready() -> void:
 	add_to_group("npcs")
 	def = GameData.ROSTER.get_npc(npc_id)

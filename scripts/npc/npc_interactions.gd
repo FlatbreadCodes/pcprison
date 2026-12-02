@@ -163,8 +163,11 @@ func _accept_request(peer: int) -> bool:
 	return true
 
 
+## The peer's character, only while they're in the prison hub (NPCs live there;
+## a player in a scavenging instance can't talk to them).
 func _player_node(peer: int) -> Node3D:
-	return players_root.get_node_or_null(str(peer))
+	var player := players_root.get_node_or_null(str(peer))
+	return player if player and player.in_hub() else null
 
 
 func _sender() -> int:

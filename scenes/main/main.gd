@@ -7,7 +7,7 @@ extends Node
 const WORLD_SCENE := preload("res://scenes/world/test_yard.tscn")
 
 ## Server world options from the command line (see _apply_command_line).
-var _world_options := {"save_name": "default", "fresh_world": false, "debug_speed": 1.0, "start_time": ""}
+var _world_options := {"save_name": "default", "fresh_world": false, "debug_speed": 1.0, "start_time": "", "instance_capacity": 0, "max_instances": 0}
 
 @onready var level: Node3D = $Level
 @onready var menu: Control = $UI/MainMenu
@@ -105,6 +105,8 @@ func _clear_level() -> void:
 ##   --fresh           start that world over from the starting population
 ##   --timescale=N     testing only: run prison time N times faster than normal
 ##   --start=HH:MM     testing only: a fresh world starts at this time on Day 1 (default 06:00)
+##   --instance-capacity=N  testing only: players per scavenging instance (default 20), to try "full" with few players
+##   --max-instances=N      how many scavenging instances may run at once (default 8)
 func _apply_command_line() -> void:
 	var args := {}
 	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
@@ -125,6 +127,8 @@ func _apply_command_line() -> void:
 	_world_options.fresh_world = args.has("fresh")
 	_world_options.debug_speed = maxf(1.0, float(args.get("timescale", 1.0)))
 	_world_options.start_time = str(args.get("start", ""))
+	_world_options.instance_capacity = maxi(0, int(args.get("instance-capacity", 0)))
+	_world_options.max_instances = maxi(0, int(args.get("max-instances", 0)))
 	var headless := DisplayServer.get_name() == "headless"
 	if args.has("join"):
 		var address: String = args["join"] if args["join"] != "" else "127.0.0.1"

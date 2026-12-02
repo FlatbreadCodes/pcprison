@@ -33,13 +33,17 @@ signal player_registered(peer_id: int, info: Dictionary)
 signal player_left(peer_id: int)
 ## Server only: the same, with the player's info (name, role, identity), sent first.
 signal player_departed(peer_id: int, info: Dictionary)
+## Server only: a player moved between the prison hub (0) and a scavenging instance.
+signal player_space_changed(peer_id: int, space: int)
 
 const GameData := preload("res://scripts/data/game_data.gd")
 
 const ROLES := ["inmate", "officer"]
 
 const DEFAULT_PORT := 7777
-const MAX_CLIENTS := 16
+## How many players one server accepts. A scavenging instance holds 20, and the
+## prison hub has its own players too (was 16 until Milestone 7).
+const MAX_CLIENTS := 64
 const SERVER_ID := 1
 
 ## The name this game asks to be called. The server cleans it up before using it.

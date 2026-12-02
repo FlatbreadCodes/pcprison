@@ -36,6 +36,10 @@ var sync_yaw := 0.0
 var display_name := ""
 ## "inmate" or "officer". Replicated at spawn so every game shows the right uniform.
 var role := "inmate"
+## Where this player is: 0 = the prison hub, otherwise a scavenging instance's id.
+## Set only by the server's instance manager (place_in_space); replicated so each
+## game knows where its own player is.
+var space := 0
 
 ## Server only: who NPCs remember this player as (a temporary session identity
 ## until accounts exist; see network.gd). Never sent to clients.
@@ -56,6 +60,32 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 func _enter_tree() -> void:
 	# Runs on every peer before anything replicates, so they all agree who owns the input.
 	$PlayerInput.set_multiplayer_authority(owner_id())
+	if multiplayer.is_server():
+		# A peer only gets this character (and its updates) while in the same space;
+		# the owner always has it. See scripts/raid/instance_manager.gd.
+		$StateSync.visibility_update_mode = MultiplayerSynchronizer.VISIBILITY_PROCESS_NONE
+		$StateSync.add_visibility_filter(_visible_to)
+
+
+func _visible_to(peer: int) -> bool:
+	if peer == owner_id():
+		return true
+	var manager := get_tree().get_first_node_in_group("instance_manager")
+	return manager == null or manager.space_of_peer(peer) == space
+
+
+## True while in the prison hub (not in a scavenging instance).
+func in_hub() -> bool:
+	return space == 0
+
+
+## Server: move this player into a space (hub or instance) at a position.
+func place_in_space(new_space: int, where: Vector3) -> void:
+	space = new_space
+	global_position = where
+	velocity = Vector3.ZERO
+	spawn_position = where
+	sync_position = where
 
 
 func owner_id() -> int:

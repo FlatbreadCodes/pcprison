@@ -5,13 +5,13 @@ Logs, screenshots and results go to `tests/out/` (not in git).
 
 ## Run everything
 ```
-GODOT=/path/to/Godot_v4.5.1 tests/run_all.sh          # about 12 minutes
-GODOT=/path/to/Godot_v4.5.1 tests/run_all.sh quick    # parse check + save and profile tests, about 2 minutes
+GODOT=/path/to/Godot_v4.5.1 tests/run_all.sh          # about 15 minutes
+GODOT=/path/to/Godot_v4.5.1 tests/run_all.sh quick    # parse check, save/profile tests, instance test: about 3 minutes
 ```
 Needs bash (Linux, macOS, Git Bash or WSL on Windows) and Python 3. It prints a summary and
 exits 1 if anything failed. Run the full suite before every commit that touches gameplay or saves.
 
-The scenarios start real headless servers and clients on 127.0.0.1 (ports 7861–7892) and write
+The scenarios start real headless servers and clients on 127.0.0.1 (ports 7861–7895) and write
 test worlds (`m4test`, `m5test`, `t6-*`, ...) and test player keys (`morgan`, `dex`, `t6ann`, ...)
 into Godot's user folder. They don't touch other worlds or keys.
 
@@ -26,6 +26,9 @@ into Godot's user folder. They don't touch other worlds or keys.
 | `scenarios/m4*.sh` | Officer duties: counts, patrol, welfare, reports, persistence, night shift, host-as-officer |
 | `scenarios/m5*.sh` | Discipline: warnings, write-ups, refusals, NPC reactions, repeat rule, review, restarts |
 | `scenarios/m6_saves.sh` | Save versions: old saves (M2–M5 fixtures) migrate with a backup; newer, damaged and unmigratable saves are refused and untouched; `--fresh` archives |
+| `scenarios/m7_instances.sh` | Scavenging instances with 5 real clients: shared run, separate runs, prison player, late join, forged cross-space requests, returns, closing, re-creating |
+| `scenarios/m7_capacity.sh` | 21 real clients (21 game processes): 20 fit in a run, the 21st is refused, the run closes, a fresh one starts |
+| `perf/m7_perf.sh` | Server CPU and memory with 21 clients: all in the prison, 20 in one run, three runs of 7 (Linux; not in run_all) |
 | `scenarios/m6_profiles.sh` | Player profiles: create, rejoin, restart, shared key, damaged profile, kept out of world saves |
 | `check.py` | Reads the M4/M5 scenario logs and checks what must have happened (`python3 tests/check.py m5run`) |
 | `fixtures/saves/` | Real world saves from Milestones 2–5, and three deliberately bad ones |

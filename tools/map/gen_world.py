@@ -194,6 +194,8 @@ out.append('[ext_resource type="PackedScene" path="res://scenes/door/door.tscn" 
 out.append('[ext_resource type="Script" path="res://scripts/officer/officer_duties.gd" id="7_duties"]\n')
 out.append('[ext_resource type="Script" path="res://scripts/officer/incident_reports.gd" id="8_reports"]\n')
 out.append('[ext_resource type="Script" path="res://scripts/officer/discipline.gd" id="9_discipline"]\n')
+out.append('[ext_resource type="Script" path="res://scripts/raid/deploy_point.gd" id="10_deploy"]\n')
+out.append('[ext_resource type="Script" path="res://scripts/raid/instance_manager.gd" id="11_instances"]\n')
 import os
 NAVMESH = os.path.join(os.path.dirname(os.path.abspath(OUT)), "test_yard_navmesh.res")
 HAVE_NAV = os.path.exists(NAVMESH)
@@ -313,6 +315,13 @@ out.append('[node name="IncidentReports" type="Node" parent="Simulation"]\nscrip
 out.append('[node name="Discipline" type="Node" parent="Simulation"]\nscript = ExtResource("9_discipline")\n')
 out.append('[node name="Npcs" type="Node3D" parent="."]\n')
 out.append('[node name="NpcSpawner" type="MultiplayerSpawner" parent="."]\n_spawnable_scenes = PackedStringArray("res://scenes/npc/npc.tscn")\nspawn_path = NodePath("../Npcs")\n')
+
+# ---- Scavenging (Milestone 7): the deployment hatch on the yard's east wall, and the
+# instances (each a copy of scenes/raid/raid_test.tscn, placed 1 km+ away by the manager).
+# The hatch has no collision, so the navigation mesh and NPC routes are unchanged.
+out.append(f'[node name="DeployPoint" type="Node3D" parent="."]\ntransform = {tf(euler_basis(0, -math.pi / 2, 0), (17.9, 0.0, 11.0))}\nscript = ExtResource("10_deploy")\n')
+out.append('[node name="Instances" type="Node3D" parent="."]\nscript = ExtResource("11_instances")\n')
+out.append('[node name="InstanceSpawner" type="MultiplayerSpawner" parent="."]\n_spawnable_scenes = PackedStringArray("res://scenes/raid/raid_test.tscn")\nspawn_path = NodePath("../Instances")\n')
 print("spots:", {a: len(v) for a, v in spot_areas.items()})
 
 with open(OUT, "w") as f:

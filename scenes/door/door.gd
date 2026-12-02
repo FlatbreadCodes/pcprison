@@ -61,7 +61,7 @@ func _request_toggle() -> void:
 		peer = multiplayer.get_unique_id()
 	var info: Dictionary = Network.players.get(peer, {})
 	var player: Node3D = owner.get_node_or_null("Players/%d" % peer) if owner else null
-	if info.get("role", "") != "officer" or player == null:
+	if info.get("role", "") != "officer" or player == null or not player.in_hub():
 		return
 	if player.global_position.distance_to(doorway()) > USE_RANGE:
 		return

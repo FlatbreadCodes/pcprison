@@ -27,6 +27,7 @@ var role_text := ""
 @onready var report_panel: PanelContainer = %ReportPanel
 @onready var report_title: Label = %ReportTitle
 @onready var report_body: Label = %ReportBody
+@onready var raid_label: Label = %RaidLabel
 
 const CONTROLS := "WASD move  ·  Shift sprint  ·  Space jump  ·  Mouse look  ·  E talk  ·  F3 NPC info  ·  Esc free the mouse"
 const OFFICER_CONTROLS := "WASD move  ·  Mouse look  ·  E talk / door  ·  C count (at the desk)  ·  R report  ·  L report log  ·  V discipline  ·  F3 NPC info  ·  Esc mouse"
@@ -48,6 +49,10 @@ var _log_asked := 0.0
 ## Discipline panel: which incident is picked (-1 = choosing one).
 var _disc_sel := -1
 var _disc_target := {}
+## Scavenging (Milestone 7): what [E] does here ("deploy" at the hatch, "exit" at an
+## instance's exit, "" otherwise), and when the open menu last asked for the list.
+var _space_prompt := ""
+var _deploy_asked := 0.0
 
 
 func _ready() -> void:
@@ -56,7 +61,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var count := get_tree().get_nodes_in_group("players").size()
-	var text := "%s  ·  %d in the yard" % [role_text, count]
+	var text := "%s  ·  %d %s" % [role_text, count, "in the yard" if _my_space() == 0 else "here"]
 	var ping := Network.ping_ms()
 	if ping >= 0:
 		text += "  ·  ping %d ms" % ping
@@ -69,6 +74,7 @@ func _process(_delta: float) -> void:
 		clock_label.text = "Day %d  ·  %s  ·  %s" % [clock.day(), clock.time_text(), block.label]
 	_update_talk()
 	_update_duty()
+	_update_space()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -76,7 +82,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_npc_info"):
 		NpcBody.show_details = not NpcBody.show_details
-	if _officer_input(event) or _inmate_input(event):
+	if _deploy_input(event) or _officer_input(event) or _inmate_input(event):
 		get_viewport().set_input_as_handled()
 		return
 	var talk := _interactions()
@@ -393,6 +399,10 @@ func _near_desk(duties: Node) -> bool:
 
 func _update_report_panel() -> void:
 	var reports := _reports()
+	if _report_mode == "deploy":
+		report_panel.visible = true
+		_deploy_menu_text()
+		return
 	var wanted := "officer" if _report_mode in ["file", "log", "disc"] else "inmate"
 	if _report_mode == "" or reports == null or _local_role() != wanted:
 		report_panel.visible = false
@@ -472,3 +482,106 @@ func _record_text(lines: PackedStringArray) -> void:
 	for e: Dictionary in record.entries.slice(0, 8):
 		lines.append(("NEW  " if e.kind != "review" and not e.acknowledged else "") + str(e.text))
 	lines.append("\n%sH to close" % ("A to acknowledge  ·  " if int(record.unread) > 0 else ""))
+
+
+# --- Scavenging instances (Milestone 7) ----------------------------------------------
+# The server decides everything (scripts/raid/instance_manager.gd); this only shows
+# the hatch prompt, the run menu, the in-raid banner and the exit prompt.
+
+func _instances() -> Node:
+	return get_tree().get_first_node_in_group("instance_manager")
+
+
+func _my_space() -> int:
+	var me := _local_player()
+	return int(me.space) if me else 0
+
+
+## [E] at the hatch or the exit; in the run menu: number keys join, N starts a new run.
+func _deploy_input(event: InputEvent) -> bool:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return false
+	var manager := _instances()
+	if manager == null:
+		return false
+	if _report_mode == "deploy":
+		if event.is_action_pressed("interact") or event.keycode == KEY_ESCAPE:
+			_report_mode = ""
+			return true
+		if event.keycode == KEY_N and manager.get_meta("can_create", true):
+			manager.request_create()
+			return true
+		var pick: int = event.keycode - KEY_1
+		if pick >= 0 and pick < manager.menu_list.size():
+			manager.request_join(int(manager.menu_list[pick].id))
+			return true
+		return false
+	if event.is_action_pressed("interact") and _space_prompt == "deploy":
+		_close_report_mode()
+		_report_mode = "deploy"
+		manager.menu_list = []
+		manager.request_list()
+		_deploy_asked = Time.get_ticks_msec() / 1000.0
+		return true
+	if event.is_action_pressed("interact") and _space_prompt == "exit":
+		manager.request_return()
+		return true
+	return false
+
+
+func _update_space() -> void:
+	var me := _local_player()
+	var space := _my_space()
+	_space_prompt = ""
+	if me == null:
+		raid_label.visible = false
+		return
+	if space == 0:
+		raid_label.visible = false
+		var point: Node3D = get_tree().get_first_node_in_group("deploy_points")
+		if point and point.near(me.global_position, PROMPT_RANGE) and not talk_panel.visible:
+			_space_prompt = "deploy"
+			if _report_mode != "deploy":
+				prompt_label.visible = true
+				prompt_label.text = "[E]  Service tunnels: scavenging runs"
+		elif _report_mode == "deploy":
+			_report_mode = ""  # walked away from the hatch
+		if _report_mode == "deploy" and Time.get_ticks_msec() / 1000.0 - _deploy_asked > 1.0:
+			_deploy_asked = Time.get_ticks_msec() / 1000.0
+			_instances().request_list()  # keep the counts fresh while the menu is open
+		return
+	# In a scavenging instance.
+	if _report_mode == "deploy":
+		_report_mode = ""
+	var inst: Node3D = null
+	for node in get_tree().get_nodes_in_group("raid_instances"):
+		if node.instance_id == space:
+			inst = node
+	raid_label.visible = true
+	var count := ("%d in this run" % inst.player_count) if inst else "joining..."
+	raid_label.text = "SCAVENGING RUN  ·  The Old Workshops #%d  ·  %s\nExit: the green-lit door at the east end" % [space, count]
+	prompt_label.visible = false
+	if inst and inst.near_exit(me.global_position):
+		_space_prompt = "exit"
+		prompt_label.visible = true
+		prompt_label.text = "[E]  Leave through the exit: back to the prison"
+
+
+func _deploy_menu_text() -> void:
+	var manager := _instances()
+	report_title.text = "Service tunnels: scavenging runs"
+	var lines := PackedStringArray()
+	lines.append("Each run is a separate copy of the Old Workshops (test area). Up to 20 players each; join any time there's room.")
+	lines.append("")
+	if manager.menu_list.is_empty():
+		lines.append("No runs active right now.")
+	for i in manager.menu_list.size():
+		var run: Dictionary = manager.menu_list[i]
+		lines.append("%d   %s  ·  %d/%d players%s" % [i + 1, run.name, int(run.players), int(run.capacity), "  ·  FULL" if run.full else ""])
+	lines.append("")
+	if manager.get_meta("can_create", true):
+		lines.append("N   Start a new run")
+	else:
+		lines.append("(All run slots are in use: join one, or wait for one to close.)")
+	lines.append("\nNumber keys to join  ·  E or Esc to close")
+	report_body.text = "\n".join(lines)

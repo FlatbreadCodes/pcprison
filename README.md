@@ -3,7 +3,8 @@
 A modern-day, third-person multiplayer prison sandbox, built in **Godot 4.5** (GDScript, Compatibility renderer).
 
 - **Milestone 1:** the multiplayer foundation. Host or join a session and see the other players move around a small corner of the prison: the yard and one cell block.
-- **Milestone 6 (this): foundation and project safety.** No gameplay changes. The map generator, navigation-mesh baker, NPC data builder and every test now live in the repository (`tools/`, `tests/`, one command runs all tests); world saves have a version and are migrated with a backup (never silently discarded); each player has a profile kept separately from world saves; setup, server, tools, tests, backup and save docs are in `docs/`.
+- **Milestone 7 (this): playable scavenging instance prototype.** A service-tunnel hatch in the prison yard opens a menu of scavenging runs (start a new one, or join one with room, up to 20 players). Each run is a separate copy of a test area (the Old Workshops), isolated from the prison and from other runs at the network level; leave through its exit. No loot, combat or timer yet. See [docs/INSTANCES.md](docs/INSTANCES.md) and [docs/TESTING-M7.md](docs/TESTING-M7.md).
+- **Milestone 6: foundation and project safety.** No gameplay changes. The map generator, navigation-mesh baker, NPC data builder and every test now live in the repository (`tools/`, `tests/`, one command runs all tests); world saves have a version and are migrated with a backup (never silently discarded); each player has a profile kept separately from world saves; setup, server, tools, tests, backup and save docs are in `docs/`.
 - **Milestone 5: inmate discipline and consequences.** Officers give verbal warnings and formal write-ups, always for a real incident, checked by the server. Every inmate (NPC or player) has a saved disciplinary record; NPCs react by personality and remember it; repeat offenders are flagged. Player identities now persist across restarts.
 - **Milestone 4: playable officer duties.** Officer players work a shift with a shared duty board: inmate counts run from the officer station, a patrol of five checkpoints, welfare checks, verbal instructions to inmates, and incident reports that the server stores and every officer can review.
 - **Milestone 3 polish:** NPCs see with line of sight and a field of view, track awareness states per player, remember encounters in ways that shape later reactions, talk less repetitively, and politely leave when they're due elsewhere. The cell block entrance has a sliding door that shuts for lock-in.
@@ -14,7 +15,7 @@ A modern-day, third-person multiplayer prison sandbox, built in **Godot 4.5** (G
 1. Install **Godot 4.5.1** (standard edition, not .NET).
 2. In the Project Manager, choose **Import**, pick this folder's `project.godot`, then press **Run** (F5).
 
-**Developer docs:** [setup and dedicated servers](docs/SETUP.md) · [tools](tools/README.md) · [tests](tests/README.md) · [backups](docs/BACKUP_AND_RESTORE.md) · [saves and profiles](docs/SAVES_AND_PROFILES.md)
+**Developer docs:** [setup and dedicated servers](docs/SETUP.md) · [scavenging instances](docs/INSTANCES.md) · [testing the prototype](docs/TESTING-M7.md) · [tools](tools/README.md) · [tests](tests/README.md) · [backups](docs/BACKUP_AND_RESTORE.md) · [saves and profiles](docs/SAVES_AND_PROFILES.md)
 
 ## Test two players on one PC
 **From the editor (easiest)**
@@ -32,7 +33,7 @@ godot --headless --path . -- --server      # dedicated server, no player
 **Two PCs on the same network:** host on one PC, then join from the other using the host's local IP address (for example `192.168.1.20`). Allow Godot through the host's firewall on **UDP port 7777**. Playing over the internet needs port forwarding on the host's router (or a hosted server later).
 
 ## Controls
-WASD or the arrow keys move · Shift sprint · Space jump · mouse look · **E** talk to the NPC in front of you (number keys pick an answer, E again leaves) · **F3** shows or hides what each NPC is doing · Esc frees the mouse (click to capture it again) · **Officers:** **C** run an inmate count (at the officer station desk) · **R** file an incident report from what you observed (number keys pick one) · **L** recent reports · **V** discipline the inmate in front of you (warning, write-up, their record) · **Inmates:** **H** your disciplinary record (**A** acknowledges it) · **Leave session** (top right) appears while the mouse is free.
+WASD or the arrow keys move · Shift sprint · Space jump · mouse look · **E** talk to the NPC in front of you (number keys pick an answer, E again leaves) · **F3** shows or hides what each NPC is doing · Esc frees the mouse (click to capture it again) · **Officers:** **C** run an inmate count (at the officer station desk) · **R** file an incident report from what you observed (number keys pick one) · **L** recent reports · **V** discipline the inmate in front of you (warning, write-up, their record) · **Inmates:** **H** your disciplinary record (**A** acknowledges it) · **E** at the service-tunnel hatch: scavenging runs (number keys join, **N** starts one); **E** at a run's green-lit exit: back to the prison · **Leave session** (top right) appears while the mouse is free.
 
 ## Launch options
 Put them after `--` on the command line, or in **Debug > Customize Run Instances** in the editor.
@@ -46,6 +47,8 @@ Put them after `--` on the command line, or in **Debug > Customize Run Instances
 | `--timescale=N` | **Testing only:** prison time runs N times faster (e.g. 60 = a prison hour per real minute) |
 | `--start=HH:MM` | **Testing only:** a *fresh* world starts at this prison time on Day 1 (e.g. `--start=17:30` for recreation, `--start=22:10` for lock-in) |
 | `--role=officer` | Play as a correctional officer (default `inmate`; also in the menu) |
+| `--instance-capacity=N` | **Testing only:** players per scavenging run (default 20), e.g. 2 to try "full" with three players |
+| `--max-instances=N` | How many scavenging runs may exist at once (default 8) |
 | `--player=NAME` | Which local player profile to use (default `player`). Each profile is a separate identity: give each window on one PC its own when testing |
 
 ## How it's organised

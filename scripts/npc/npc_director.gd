@@ -140,6 +140,10 @@ func _ready() -> void:
 		_plan(mind, now)
 	clock.minute_passed.connect(_on_minute)
 	Network.player_departed.connect(_on_player_departed)
+	# Leaving the hub for a scavenging instance: NPCs let go of them, as if they'd left.
+	Network.player_space_changed.connect(func(peer: int, space: int) -> void:
+		if space != 0 and Network.players.has(peer):
+			_on_player_departed(peer, Network.players[peer]))
 	Network.player_registered.connect(func(_id: int, _info: Dictionary) -> void: _sync_bodies.call_deferred())
 	Network.player_left.connect(func(_id: int) -> void: _sync_bodies.call_deferred())
 	_sync_bodies.call_deferred()
@@ -548,8 +552,9 @@ func _physics_process(delta: float) -> void:
 	_awareness_timer += step
 	if _awareness_timer >= AWARENESS_STEP:
 		_awareness_timer = 0.0
-		if players_root.get_child_count() > 0:
-			_awareness.tick(players_root.get_children())
+		var hub_players := players_root.get_children().filter(func(p: Node3D) -> bool: return p.in_hub())
+		if not hub_players.is_empty():
+			_awareness.tick(hub_players)
 	for body in npcs_root.get_children():
 		var mind: NpcState = _by_id.get(StringName(body.name))
 		if mind:

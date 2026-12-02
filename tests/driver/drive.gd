@@ -20,6 +20,7 @@ var actions := []  # [time, kind, arg]
 var watch_npcs := []
 var rejoined := false
 var rejoin_port := 7850
+var seen_peers := {}  # name -> peer id of players this game has seen (for forged requests)
 var frames := 0
 var ptotal := 0.0
 var pmax := 0.0
@@ -36,7 +37,7 @@ func _initialize() -> void:
 		elif a.begins_with("--camyaw="): cam_yaw = float(a.substr(9))
 		elif a.begins_with("--rejoinat="): rejoin_at = float(a.substr(11))
 		elif a.begins_with("--port="): rejoin_port = int(a.substr(7))
-		elif a.begins_with("--goto=") or a.begins_with("--talk=") or a.begins_with("--choose=") or a.begins_with("--setrel=") or a.begins_with("--abuse=") or a.begins_with("--abuse2=") or a.begins_with("--addmin=") or a.begins_with("--teleportat=") or a.begins_with("--dump=") or a.begins_with("--door=") or a.begins_with("--profile=") or a.begins_with("--tp=") or a.begins_with("--tpnpc=") or a.begins_with("--do=") or a.begins_with("--yaw=") or a.begins_with("--file=") or a.begins_with("--hud=") or a.begins_with("--disc=") or a.begins_with("--act=") or a.begins_with("--actref=") or a.begins_with("--tpobs=") or a.begins_with("--discobs=") or a.begins_with("--forge=") or a.begins_with("--hudsel="):
+		elif a.begins_with("--goto=") or a.begins_with("--talk=") or a.begins_with("--choose=") or a.begins_with("--setrel=") or a.begins_with("--abuse=") or a.begins_with("--abuse2=") or a.begins_with("--addmin=") or a.begins_with("--teleportat=") or a.begins_with("--dump=") or a.begins_with("--door=") or a.begins_with("--profile=") or a.begins_with("--tp=") or a.begins_with("--tpnpc=") or a.begins_with("--do=") or a.begins_with("--yaw=") or a.begins_with("--file=") or a.begins_with("--hud=") or a.begins_with("--disc=") or a.begins_with("--act=") or a.begins_with("--actref=") or a.begins_with("--tpobs=") or a.begins_with("--discobs=") or a.begins_with("--forge=") or a.begins_with("--hudsel=") or a.begins_with("--inst=") or a.begins_with("--tpdeploy=") or a.begins_with("--tpexit=") or a.begins_with("--tpinst="):
 			var q := a.substr(2).split("=")
 			var r := q[1].split(",")
 			actions.append([float(r[0]), q[0], r[1]])
@@ -88,6 +89,7 @@ func _process(delta: float) -> bool:
 				var hud = root.find_child("Hud", true, false)
 				hud._report_mode = "" if act[2] == "none" else act[2]
 				if act[2] == "log": reports.request_list()
+				if act[2] == "deploy": get_first_node_in_group("instance_manager").request_list()
 			"tpobs":  # server: put an officer beside the NPC in their first unfiled observation ("Name")
 				for p in get_nodes_in_group("players"):
 					if p.display_name == act[2]:
@@ -150,6 +152,57 @@ func _process(delta: float) -> bool:
 						print("[%s] FORGED panel on a made-up player" % tag); disc._request_panel.rpc_id(1, {"player": 424242})
 					"ack":
 						print("[%s] A -> acknowledge" % tag); disc.acknowledge()
+					"talkkevin":  # from inside an instance: try to talk to a hub NPC
+						print("[%s] FORGED talk to kevin" % tag); get_first_node_in_group("npc_interactions")._request_talk.rpc_id(1, &"kevin")
+					"door":
+						print("[%s] FORGED door toggle" % tag); get_first_node_in_group("doors")._request_toggle.rpc_id(1)
+					"count":
+						print("[%s] FORGED count" % tag); get_first_node_in_group("officer_duties")._request_count.rpc_id(1)
+					_:
+						if act[2].begins_with("disc:"):  # discipline panel on a player seen earlier (maybe now in another space)
+							var who: String = act[2].substr(5)
+							print("[%s] FORGED discipline panel on %s (peer %s)" % [tag, who, str(seen_peers.get(who, 0))])
+							disc._request_panel.rpc_id(1, {"player": int(seen_peers.get(who, 0))})
+						elif act[2].begins_with("joinrun:"):  # join a run from anywhere (not at the hatch)
+							print("[%s] FORGED join run #%s away from the hatch" % [tag, act[2].substr(8)])
+							get_first_node_in_group("instance_manager")._request_join.rpc_id(1, int(act[2].substr(8)))
+						elif act[2] == "return":  # leave without being at the exit
+							print("[%s] FORGED return away from the exit" % tag)
+							get_first_node_in_group("instance_manager")._request_return.rpc_id(1)
+			"inst":  # scavenging instances: list | create | join:N | return | state
+				var im = get_first_node_in_group("instance_manager")
+				var q = act[2].split(":")
+				match q[0]:
+					"list": print("[%s] E at the hatch -> run list" % tag); im.request_list()
+					"create": print("[%s] N -> start a new run" % tag); im.request_create()
+					"join": print("[%s] join run #%s" % [tag, q[1]]); im.request_join(int(q[1]))
+					"return": print("[%s] E at the exit -> back to the prison" % tag); im.request_return()
+					"state": print("[%s] SPACE %s" % [tag, JSON.stringify(_space_state())])
+			"tpdeploy":  # server only: put a named player (or * for everyone in the hub) at the hatch
+				var dp = get_first_node_in_group("deploy_points")
+				var i := 0
+				for p in get_nodes_in_group("players"):
+					if (act[2] == "*" and p.space == 0) or p.display_name == act[2]:
+						p.global_position = dp.use_position() + Vector3(-(i / 6) * 0.7, 0.05, (i % 6) * 0.7 - 1.75)  # a grid inside its 3 m reach
+						i += 1
+				print("[%s] TEST put %s at the deployment hatch" % [tag, act[2]])
+			"tpexit":  # server only: put a named player (or * for everyone in instances) at their instance's exit
+				var i := 0
+				for p in get_nodes_in_group("players"):
+					if (act[2] == "*" and p.space != 0) or p.display_name == act[2]:
+						for inst in get_nodes_in_group("raid_instances"):
+							if inst.instance_id == p.space:  # spread out, so nobody is pushed away by someone else
+								p.global_position = inst.exit_position() + Vector3(-0.3 - (i / 6) * 0.7, 0.05, (i % 6) * 0.7 - 1.75)  # a grid inside its 3 m reach
+								i += 1
+				print("[%s] TEST put %s at their instance's exit" % [tag, act[2]])
+			"tpinst":  # server only: put a player somewhere in their instance, relative to its origin ("Name:x:z")
+				var q = act[2].split(":")
+				for p in get_nodes_in_group("players"):
+					if p.display_name == q[0]:
+						for inst in get_nodes_in_group("raid_instances"):
+							if inst.instance_id == p.space:
+								p.global_position = inst.global_position + Vector3(float(q[1]), 0.05, float(q[2]))
+				print("[%s] TEST put %s at %s in their instance" % [tag, q[0], act[2]])
 			"hudsel":  # the discipline panel: pick incident N (as pressing its number key)
 				root.find_child("Hud", true, false)._disc_sel = int(act[2]) - 1
 			"yaw":
@@ -211,6 +264,13 @@ func _process(delta: float) -> bool:
 									if x.other == p.identity and x.kind in ["disciplined", "grudge"]: mem.append("%s x%d" % [x.kind, int(x.get("count", 1))])
 								if mem.size():
 									print("[%s] NPC %s -> %s: affinity %d respect %d attitude %.0f %s" % [tag, m.id, p.display_name, d.relationships.affinity(m.id, p.identity), d.relationships.respect(m.id, p.identity), d.player_attitude(m, p.identity), str(mem)])
+					"insts":  # server: every instance and every player's space
+						var im = get_first_node_in_group("instance_manager")
+						print("[%s] SERVER INSTANCES %d running: %s" % [tag, im.instance_count(), JSON.stringify(im.describe())])
+						var sp := []
+						for p in get_nodes_in_group("players"): sp.append("%s=%d" % [p.display_name, p.space])
+						sp.sort()
+						print("[%s] SERVER SPACES %s" % [tag, " ".join(sp)])
 					"npcs":
 						for line in _director().describe(): print("[%s]   %s" % [tag, line])
 			"setrel":  # host only, TEST ONLY: preset a relationship as if built over time ("npc:amount")
@@ -304,6 +364,7 @@ func _process(delta: float) -> bool:
 		next_log += log_every
 		var parts := []
 		for p in get_nodes_in_group("players"):
+			seen_peers[p.display_name] = int(str(p.name))
 			var hip: Node3D = p.get_node_or_null("Model/HipLeft")
 			parts.append("%s(%s,%s)=(%.2f,%.2f,%.2f) yaw=%.2f leg=%.2f" % [p.name, p.display_name, p.role, p.global_position.x, p.global_position.y, p.global_position.z, p.rotation.y, hip.rotation.x if hip else 0.0])
 		parts.sort()
@@ -332,3 +393,26 @@ func _director():
 	if level == null or level.get_child_count() == 0:
 		return null
 	return level.get_child(0).get_node_or_null("Simulation/NpcDirector")
+
+
+## What this game currently has: its space, the players and NPC bodies it holds, the
+## instance nodes it holds, the HUD prompt and banner, and the last run list.
+func _space_state() -> Dictionary:
+	var me = null
+	var names := []
+	for p in get_nodes_in_group("players"):
+		names.append(p.display_name)
+		if p.is_local():
+			me = p
+	names.sort()
+	var insts := []
+	var inst_x := []
+	for i in get_nodes_in_group("raid_instances"):
+		insts.append(i.instance_id)
+		inst_x.append(snappedf(i.global_position.x, 0.1))
+	var hud = root.find_child("Hud", true, false)
+	var im = get_first_node_in_group("instance_manager")
+	var door = get_first_node_in_group("doors")
+	return {"space": me.space if me else -1, "door_open": door.open if door else null, "inst_x": inst_x, "players": names, "npcs": get_nodes_in_group("npcs").size(), "instances": insts,
+			"prompt": hud.prompt_label.text if hud and hud.prompt_label.visible else "", "banner": hud.raid_label.text if hud and hud.raid_label.visible else "",
+			"list": im.menu_list if im else [], "pos": [snappedf(me.global_position.x, 0.1), snappedf(me.global_position.z, 0.1)] if me else []}

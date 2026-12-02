@@ -171,7 +171,7 @@ func _resolve(target: Variant) -> Dictionary:
 		return {"key": "npc:" + String(mind.id), "name": mind.def.display_name(), "pos": mind.position, "mind": mind}
 	if target.has("player") and typeof(target.player) == TYPE_INT:
 		var player: Node3D = players_root.get_node_or_null(str(target.player))
-		if player == null or player.role != "inmate":
+		if player == null or player.role != "inmate" or not player.in_hub():
 			return {}
 		return {"key": player.identity, "name": player.display_name, "pos": player.global_position, "player": player}
 	return {}
@@ -561,7 +561,11 @@ func _officer(peer: int) -> Node3D:
 	if info.get("role", "") != "officer":
 		_refuse(peer, "Only officers can discipline inmates.", "not an officer")
 		return null
-	return players_root.get_node_or_null(str(peer))
+	var officer: Node3D = players_root.get_node_or_null(str(peer))
+	if officer and not officer.in_hub():
+		_refuse(peer, "Discipline happens in the prison.", "officer not in the hub")
+		return null
+	return officer
 
 
 func _rate_ok(peer: int) -> bool:

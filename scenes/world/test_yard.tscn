@@ -16,6 +16,10 @@
 
 [ext_resource type="Script" path="res://scripts/officer/discipline.gd" id="9_discipline"]
 
+[ext_resource type="Script" path="res://scripts/raid/deploy_point.gd" id="10_deploy"]
+
+[ext_resource type="Script" path="res://scripts/raid/instance_manager.gd" id="11_instances"]
+
 [ext_resource type="NavigationMesh" path="res://scenes/world/test_yard_navmesh.res" id="4_navmesh"]
 
 [sub_resource type="StandardMaterial3D" id="mat_asphalt"]
@@ -1687,3 +1691,14 @@ script = ExtResource("9_discipline")
 [node name="NpcSpawner" type="MultiplayerSpawner" parent="."]
 _spawnable_scenes = PackedStringArray("res://scenes/npc/npc.tscn")
 spawn_path = NodePath("../Npcs")
+
+[node name="DeployPoint" type="Node3D" parent="."]
+transform = Transform3D(6.123e-17, 0, -1, 0, 1, 0, 1, 0, 6.123e-17, 17.9, 0, 11)
+script = ExtResource("10_deploy")
+
+[node name="Instances" type="Node3D" parent="."]
+script = ExtResource("11_instances")
+
+[node name="InstanceSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/raid/raid_test.tscn")
+spawn_path = NodePath("../Instances")

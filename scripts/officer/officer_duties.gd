@@ -160,7 +160,7 @@ func _process(delta: float) -> void:
 	if patrol.is_empty() or patrol.status == "done":
 		return
 	for player in players_root.get_children():
-		if player.role != "officer":
+		if player.role != "officer" or not player.in_hub():
 			continue
 		for checkpoint: Dictionary in _checkpoints:
 			if not patrol.visited.has(checkpoint.id) and player.global_position.distance_to(checkpoint.position) <= CHECKPOINT_RANGE:
@@ -211,6 +211,8 @@ func _request_count() -> void:
 	if info.get("role", "") != "officer" or officer == null:
 		notice(peer, "Only officers can run a count.")
 		return
+	if not officer.in_hub():
+		return
 	if officer.global_position.distance_to(_desk) > COUNT_RANGE:
 		notice(peer, "Counts are run from the officer station.")
 		return
@@ -233,7 +235,11 @@ func _run_count(officer: Node3D) -> void:
 		if player.role != "inmate":
 			continue
 		var cell: Dictionary = _cells.get(player.identity, {})
-		entries.append(_count_entry(player.display_name, player.identity, cell.get("cell", ""), cell.get("bunk", 0), player.global_position, expect))
+		var entry := _count_entry(player.display_name, player.identity, cell.get("cell", ""), cell.get("bunk", 0), player.global_position, expect)
+		if not player.in_hub():  # away in a scavenging instance: not here
+			entry.where = "out on a scavenging run"
+			entry.ok = false
+		entries.append(entry)
 	var present := entries.filter(func(e: Dictionary) -> bool: return e.ok).size()
 	var missing: Array = entries.filter(func(e: Dictionary) -> bool: return not e.ok)
 	var result := {"time": _time_text(), "by": officer.display_name, "kind": block.label if expect == "door" else ("Cell count" if expect == "cell" else "Headcount"),

@@ -83,7 +83,8 @@ func _process(delta: float) -> void:
 	var officers: Array = []
 	var inmates: Array = []
 	for player in players_root.get_children():
-		(officers if player.role == "officer" else inmates).append(player)
+		if player.in_hub():  # only the prison hub is watched
+			(officers if player.role == "officer" else inmates).append(player)
 	if officers.is_empty():
 		return
 	_refresh_rivals()

@@ -15,6 +15,9 @@ var save_name := "default"
 var fresh_world := false
 var debug_speed := 1.0
 var start_time := ""
+## Testing only (--instance-capacity, --max-instances): read by the instance manager. 0 = the normal value.
+var instance_capacity := 0
+var max_instances := 0
 
 @onready var players_root: Node3D = $Players
 @onready var spawn_points: Array[Node] = $SpawnPoints.get_children()

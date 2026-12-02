@@ -1,0 +1,815 @@
+[gd_scene load_steps=70 format=3]
+
+[ext_resource type="Script" path="res://scripts/raid/raid_instance.gd" id="1_raid"]
+
+[sub_resource type="StandardMaterial3D" id="mat_floor"]
+albedo_color = Color(0.36, 0.35, 0.33, 1)
+roughness = 0.95
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="mat_concrete"]
+albedo_color = Color(0.52, 0.5, 0.47, 1)
+roughness = 1.0
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="mat_brick"]
+albedo_color = Color(0.45, 0.3, 0.25, 1)
+roughness = 1.0
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="mat_rust"]
+albedo_color = Color(0.42, 0.26, 0.16, 1)
+roughness = 0.8
+metallic = 0.3
+
+[sub_resource type="StandardMaterial3D" id="mat_metal"]
+albedo_color = Color(0.3, 0.32, 0.34, 1)
+roughness = 0.5
+metallic = 0.5
+
+[sub_resource type="StandardMaterial3D" id="mat_crate"]
+albedo_color = Color(0.5, 0.38, 0.22, 1)
+roughness = 0.9
+metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="mat_hazard"]
+albedo_color = Color(0.85, 0.7, 0.12, 1)
+roughness = 0.8
+metallic = 0.0
+
+[sub_resource type="BoxMesh" id="mesh_64p000_0p400_48p000"]
+size = Vector3(64, 0.4, 48)
+
+[sub_resource type="BoxShape3D" id="shape_64p000_0p400_48p000"]
+size = Vector3(64, 0.4, 48)
+
+[sub_resource type="BoxMesh" id="mesh_65p000_6p000_0p500"]
+size = Vector3(65, 6, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_65p000_6p000_0p500"]
+size = Vector3(65, 6, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_0p500_6p000_48p000"]
+size = Vector3(0.5, 6, 48)
+
+[sub_resource type="BoxShape3D" id="shape_0p500_6p000_48p000"]
+size = Vector3(0.5, 6, 48)
+
+[sub_resource type="BoxMesh" id="mesh_0p500_6p000_21p500"]
+size = Vector3(0.5, 6, 21.5)
+
+[sub_resource type="BoxShape3D" id="shape_0p500_6p000_21p500"]
+size = Vector3(0.5, 6, 21.5)
+
+[sub_resource type="BoxMesh" id="mesh_0p500_2p600_5p000"]
+size = Vector3(0.5, 2.6, 5)
+
+[sub_resource type="BoxShape3D" id="shape_0p500_2p600_5p000"]
+size = Vector3(0.5, 2.6, 5)
+
+[sub_resource type="BoxMesh" id="mesh_0p500_6p000_6p000"]
+size = Vector3(0.5, 6, 6)
+
+[sub_resource type="BoxShape3D" id="shape_0p500_6p000_6p000"]
+size = Vector3(0.5, 6, 6)
+
+[sub_resource type="BoxMesh" id="mesh_3p000_6p000_0p500"]
+size = Vector3(3, 6, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_3p000_6p000_0p500"]
+size = Vector3(3, 6, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_3p500_0p400_6p000"]
+size = Vector3(3.5, 0.4, 6)
+
+[sub_resource type="BoxShape3D" id="shape_3p500_0p400_6p000"]
+size = Vector3(3.5, 0.4, 6)
+
+[sub_resource type="BoxMesh" id="mesh_7p000_4p000_0p400"]
+size = Vector3(7, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_7p000_4p000_0p400"]
+size = Vector3(7, 4, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_11p000_4p000_0p400"]
+size = Vector3(11, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_11p000_4p000_0p400"]
+size = Vector3(11, 4, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_10p000_4p000_0p400"]
+size = Vector3(10, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_10p000_4p000_0p400"]
+size = Vector3(10, 4, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_3p000_4p000_0p400"]
+size = Vector3(3, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_3p000_4p000_0p400"]
+size = Vector3(3, 4, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_2p400_1p800_4p000"]
+size = Vector3(2.4, 1.8, 4)
+
+[sub_resource type="BoxShape3D" id="shape_2p400_1p800_4p000"]
+size = Vector3(2.4, 1.8, 4)
+
+[sub_resource type="BoxMesh" id="mesh_0p800_0p800_2p000"]
+size = Vector3(0.8, 0.8, 2)
+
+[sub_resource type="BoxShape3D" id="shape_0p800_0p800_2p000"]
+size = Vector3(0.8, 0.8, 2)
+
+[sub_resource type="BoxMesh" id="mesh_14p000_3p200_0p400"]
+size = Vector3(14, 3.2, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_14p000_3p200_0p400"]
+size = Vector3(14, 3.2, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_0p400_3p200_9p000"]
+size = Vector3(0.4, 3.2, 9)
+
+[sub_resource type="BoxShape3D" id="shape_0p400_3p200_9p000"]
+size = Vector3(0.4, 3.2, 9)
+
+[sub_resource type="BoxMesh" id="mesh_3p000_0p800_1p200"]
+size = Vector3(3, 0.8, 1.2)
+
+[sub_resource type="BoxShape3D" id="shape_3p000_0p800_1p200"]
+size = Vector3(3, 0.8, 1.2)
+
+[sub_resource type="BoxMesh" id="mesh_1p000_2p000_2p500"]
+size = Vector3(1, 2, 2.5)
+
+[sub_resource type="BoxShape3D" id="shape_1p000_2p000_2p500"]
+size = Vector3(1, 2, 2.5)
+
+[sub_resource type="BoxMesh" id="mesh_16p000_2p600_0p800"]
+size = Vector3(16, 2.6, 0.8)
+
+[sub_resource type="BoxShape3D" id="shape_16p000_2p600_0p800"]
+size = Vector3(16, 2.6, 0.8)
+
+[sub_resource type="BoxMesh" id="mesh_1p200_1p200_1p200"]
+size = Vector3(1.2, 1.2, 1.2)
+
+[sub_resource type="BoxShape3D" id="shape_1p200_1p200_1p200"]
+size = Vector3(1.2, 1.2, 1.2)
+
+[sub_resource type="BoxMesh" id="mesh_1p000_1p000_1p000"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="BoxShape3D" id="shape_1p000_1p000_1p000"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="BoxMesh" id="mesh_1p400_1p400_1p400"]
+size = Vector3(1.4, 1.4, 1.4)
+
+[sub_resource type="BoxShape3D" id="shape_1p400_1p400_1p400"]
+size = Vector3(1.4, 1.4, 1.4)
+
+[sub_resource type="BoxMesh" id="mesh_16p000_1p200_7p500"]
+size = Vector3(16, 1.2, 7.5)
+
+[sub_resource type="BoxShape3D" id="shape_16p000_1p200_7p500"]
+size = Vector3(16, 1.2, 7.5)
+
+[sub_resource type="BoxMesh" id="mesh_16p000_0p100_0p200"]
+size = Vector3(16, 0.1, 0.2)
+
+[sub_resource type="BoxShape3D" id="shape_16p000_0p100_0p200"]
+size = Vector3(16, 0.1, 0.2)
+
+[sub_resource type="BoxMesh" id="mesh_6p200_0p300_4p000"]
+size = Vector3(6.2, 0.3, 4)
+
+[sub_resource type="BoxShape3D" id="shape_6p200_0p300_4p000"]
+size = Vector3(6.2, 0.3, 4)
+
+[sub_resource type="BoxMesh" id="mesh_16p000_1p000_0p100"]
+size = Vector3(16, 1, 0.1)
+
+[sub_resource type="BoxShape3D" id="shape_16p000_1p000_0p100"]
+size = Vector3(16, 1, 0.1)
+
+[sub_resource type="BoxMesh" id="mesh_0p700_1p000_0p700"]
+size = Vector3(0.7, 1, 0.7)
+
+[sub_resource type="BoxShape3D" id="shape_0p700_1p000_0p700"]
+size = Vector3(0.7, 1, 0.7)
+
+[sub_resource type="BoxMesh" id="mesh_5p000_0p400_0p400"]
+size = Vector3(5, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_5p000_0p400_0p400"]
+size = Vector3(5, 0.4, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_5p800_0p020_6p000"]
+size = Vector3(5.8, 0.02, 6)
+
+[sub_resource type="BoxShape3D" id="shape_5p800_0p020_6p000"]
+size = Vector3(5.8, 0.02, 6)
+
+[sub_resource type="BoxMesh" id="mesh_4p900_0p020_6p000"]
+size = Vector3(4.9, 0.02, 6)
+
+[sub_resource type="BoxShape3D" id="shape_4p900_0p020_6p000"]
+size = Vector3(4.9, 0.02, 6)
+
+[sub_resource type="SceneReplicationConfig" id="sync_config"]
+properties/0/path = NodePath(".:instance_id")
+properties/0/spawn = true
+properties/0/replication_mode = 0
+properties/1/path = NodePath(".:player_count")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath(".:position")
+properties/2/spawn = true
+properties/2/replication_mode = 0
+
+[node name="RaidTest" type="Node3D"]
+script = ExtResource("1_raid")
+
+[node name="InstanceSync" type="MultiplayerSynchronizer" parent="."]
+root_path = NodePath("..")
+replication_config = SubResource("sync_config")
+visibility_update_mode = 2
+
+[node name="Geometry" type="StaticBody3D" parent="."]
+
+[node name="Floor" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, -0.2, 0)
+mesh = SubResource("mesh_64p000_0p400_48p000")
+surface_material_override/0 = SubResource("mat_floor")
+
+[node name="FloorShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, -0.2, 0)
+shape = SubResource("shape_64p000_0p400_48p000")
+
+[node name="NorthWall" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, 3, -24.25)
+mesh = SubResource("mesh_65p000_6p000_0p500")
+surface_material_override/0 = SubResource("mat_brick")
+
+[node name="NorthWallShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, 3, -24.25)
+shape = SubResource("shape_65p000_6p000_0p500")
+
+[node name="SouthWall" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, 3, 24.25)
+mesh = SubResource("mesh_65p000_6p000_0p500")
+surface_material_override/0 = SubResource("mat_brick")
+
+[node name="SouthWallShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, 3, 24.25)
+shape = SubResource("shape_65p000_6p000_0p500")
+
+[node name="WestWall" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -32.25, 3, 0)
+mesh = SubResource("mesh_0p500_6p000_48p000")
+surface_material_override/0 = SubResource("mat_brick")
+
+[node name="WestWallShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -32.25, 3, 0)
+shape = SubResource("shape_0p500_6p000_48p000")
+
+[node name="EastWallNorth" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 32.25, 3, -13.25)
+mesh = SubResource("mesh_0p500_6p000_21p500")
+surface_material_override/0 = SubResource("mat_brick")
+
+[node name="EastWallNorthShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 32.25, 3, -13.25)
+shape = SubResource("shape_0p500_6p000_21p500")
+
+[node name="EastWallSouth" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 32.25, 3, 13.25)
+mesh = SubResource("mesh_0p500_6p000_21p500")
+surface_material_override/0 = SubResource("mat_brick")
+
+[node name="EastWallSouthShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 32.25, 3, 13.25)
+shape = SubResource("shape_0p500_6p000_21p500")
+
+[node name="ExitLintel" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 32.25, 4.7, 0)
+mesh = SubResource("mesh_0p500_2p600_5p000")
+surface_material_override/0 = SubResource("mat_brick")
+
+[node name="ExitLintelShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 32.25, 4.7, 0)
+shape = SubResource("shape_0p500_2p600_5p000")
+
+[node name="ExitBack" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 35.25, 3, 0)
+mesh = SubResource("mesh_0p500_6p000_6p000")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="ExitBackShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 35.25, 3, 0)
+shape = SubResource("shape_0p500_6p000_6p000")
+
+[node name="ExitSideA" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 34, 3, -2.75)
+mesh = SubResource("mesh_3p000_6p000_0p500")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="ExitSideAShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 34, 3, -2.75)
+shape = SubResource("shape_3p000_6p000_0p500")
+
+[node name="ExitSideB" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 34, 3, 2.75)
+mesh = SubResource("mesh_3p000_6p000_0p500")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="ExitSideBShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 34, 3, 2.75)
+shape = SubResource("shape_3p000_6p000_0p500")
+
+[node name="ExitFloor" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 33.75, -0.2, 0)
+mesh = SubResource("mesh_3p500_0p400_6p000")
+surface_material_override/0 = SubResource("mat_floor")
+
+[node name="ExitFloorShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 33.75, -0.2, 0)
+shape = SubResource("shape_3p500_0p400_6p000")
+
+[node name="CorridorNorthA" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16.5, 2, -3.2)
+mesh = SubResource("mesh_7p000_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="CorridorNorthAShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16.5, 2, -3.2)
+shape = SubResource("shape_7p000_4p000_0p400")
+
+[node name="CorridorNorthB" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -4.5, 2, -3.2)
+mesh = SubResource("mesh_11p000_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="CorridorNorthBShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -4.5, 2, -3.2)
+shape = SubResource("shape_11p000_4p000_0p400")
+
+[node name="CorridorNorthC" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 9, 2, -3.2)
+mesh = SubResource("mesh_10p000_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="CorridorNorthCShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 9, 2, -3.2)
+shape = SubResource("shape_10p000_4p000_0p400")
+
+[node name="CorridorNorthD" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18.5, 2, -3.2)
+mesh = SubResource("mesh_3p000_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="CorridorNorthDShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18.5, 2, -3.2)
+shape = SubResource("shape_3p000_4p000_0p400")
+
+[node name="CorridorSouthA" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16.5, 2, 3.2)
+mesh = SubResource("mesh_7p000_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="CorridorSouthAShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16.5, 2, 3.2)
+shape = SubResource("shape_7p000_4p000_0p400")
+
+[node name="CorridorSouthB" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -4.5, 2, 3.2)
+mesh = SubResource("mesh_11p000_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="CorridorSouthBShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -4.5, 2, 3.2)
+shape = SubResource("shape_11p000_4p000_0p400")
+
+[node name="CorridorSouthC" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 9, 2, 3.2)
+mesh = SubResource("mesh_10p000_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="CorridorSouthCShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 9, 2, 3.2)
+shape = SubResource("shape_10p000_4p000_0p400")
+
+[node name="CorridorSouthD" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18.5, 2, 3.2)
+mesh = SubResource("mesh_3p000_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="CorridorSouthDShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18.5, 2, 3.2)
+shape = SubResource("shape_3p000_4p000_0p400")
+
+[node name="Machine1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 0.9, -13)
+mesh = SubResource("mesh_2p400_1p800_4p000")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Machine1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 0.9, -13)
+shape = SubResource("shape_2p400_1p800_4p000")
+
+[node name="Machine1Top" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 2.2, -13)
+mesh = SubResource("mesh_0p800_0p800_2p000")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Machine1TopShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 2.2, -13)
+shape = SubResource("shape_0p800_0p800_2p000")
+
+[node name="Machine2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10, 0.9, -13)
+mesh = SubResource("mesh_2p400_1p800_4p000")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Machine2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10, 0.9, -13)
+shape = SubResource("shape_2p400_1p800_4p000")
+
+[node name="Machine2Top" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10, 2.2, -13)
+mesh = SubResource("mesh_0p800_0p800_2p000")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Machine2TopShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -10, 2.2, -13)
+shape = SubResource("shape_0p800_0p800_2p000")
+
+[node name="Machine3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -4, 0.9, -13)
+mesh = SubResource("mesh_2p400_1p800_4p000")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Machine3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -4, 0.9, -13)
+shape = SubResource("shape_2p400_1p800_4p000")
+
+[node name="Machine3Top" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -4, 2.2, -13)
+mesh = SubResource("mesh_0p800_0p800_2p000")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Machine3TopShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -4, 2.2, -13)
+shape = SubResource("shape_0p800_0p800_2p000")
+
+[node name="Machine4" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2, 0.9, -13)
+mesh = SubResource("mesh_2p400_1p800_4p000")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Machine4Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2, 0.9, -13)
+shape = SubResource("shape_2p400_1p800_4p000")
+
+[node name="Machine4Top" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2, 2.2, -13)
+mesh = SubResource("mesh_0p800_0p800_2p000")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Machine4TopShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2, 2.2, -13)
+shape = SubResource("shape_0p800_0p800_2p000")
+
+[node name="Machine5" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 8, 0.9, -13)
+mesh = SubResource("mesh_2p400_1p800_4p000")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Machine5Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 8, 0.9, -13)
+shape = SubResource("shape_2p400_1p800_4p000")
+
+[node name="Machine5Top" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 8, 2.2, -13)
+mesh = SubResource("mesh_0p800_0p800_2p000")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Machine5TopShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 8, 2.2, -13)
+shape = SubResource("shape_0p800_0p800_2p000")
+
+[node name="OfficeWallSouth" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 21, 1.6, -12)
+mesh = SubResource("mesh_14p000_3p200_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="OfficeWallSouthShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 21, 1.6, -12)
+shape = SubResource("shape_14p000_3p200_0p400")
+
+[node name="OfficeWallWest" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 14, 1.6, -19.5)
+mesh = SubResource("mesh_0p400_3p200_9p000")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="OfficeWallWestShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 14, 1.6, -19.5)
+shape = SubResource("shape_0p400_3p200_9p000")
+
+[node name="OfficeDesk" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 21.5, 0.4, -19.4)
+mesh = SubResource("mesh_3p000_0p800_1p200")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="OfficeDeskShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 21.5, 0.4, -19.4)
+shape = SubResource("shape_3p000_0p800_1p200")
+
+[node name="OfficeCabinet" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 27, 1, -22.25)
+mesh = SubResource("mesh_1p000_2p000_2p500")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="OfficeCabinetShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 27, 1, -22.25)
+shape = SubResource("shape_1p000_2p000_2p500")
+
+[node name="Shelf1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 1.3, 8)
+mesh = SubResource("mesh_16p000_2p600_0p800")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Shelf1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 1.3, 8)
+shape = SubResource("shape_16p000_2p600_0p800")
+
+[node name="Shelf2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 1.3, 12)
+mesh = SubResource("mesh_16p000_2p600_0p800")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Shelf2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 1.3, 12)
+shape = SubResource("shape_16p000_2p600_0p800")
+
+[node name="Shelf3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 1.3, 16)
+mesh = SubResource("mesh_16p000_2p600_0p800")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Shelf3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -16, 1.3, 16)
+shape = SubResource("shape_16p000_2p600_0p800")
+
+[node name="Crate1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2, 0.6, 8)
+mesh = SubResource("mesh_1p200_1p200_1p200")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2, 0.6, 8)
+shape = SubResource("shape_1p200_1p200_1p200")
+
+[node name="Crate2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.4, 0.5, 8.2)
+mesh = SubResource("mesh_1p000_1p000_1p000")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 3.4, 0.5, 8.2)
+shape = SubResource("shape_1p000_1p000_1p000")
+
+[node name="Crate3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2.6, 0.5, 9.4)
+mesh = SubResource("mesh_1p000_1p000_1p000")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2.6, 0.5, 9.4)
+shape = SubResource("shape_1p000_1p000_1p000")
+
+[node name="Crate4" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10, 0.7, 14)
+mesh = SubResource("mesh_1p400_1p400_1p400")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate4Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 10, 0.7, 14)
+shape = SubResource("shape_1p400_1p400_1p400")
+
+[node name="Crate5" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 11.6, 0.5, 14.4)
+mesh = SubResource("mesh_1p000_1p000_1p000")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate5Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 11.6, 0.5, 14.4)
+shape = SubResource("shape_1p000_1p000_1p000")
+
+[node name="Crate6" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -28, 0.6, 20)
+mesh = SubResource("mesh_1p200_1p200_1p200")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate6Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -28, 0.6, 20)
+shape = SubResource("shape_1p200_1p200_1p200")
+
+[node name="Crate7" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -26.6, 0.5, 20.4)
+mesh = SubResource("mesh_1p000_1p000_1p000")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate7Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -26.6, 0.5, 20.4)
+shape = SubResource("shape_1p000_1p000_1p000")
+
+[node name="Crate8" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 24, 0.6, 9)
+mesh = SubResource("mesh_1p200_1p200_1p200")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate8Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 24, 0.6, 9)
+shape = SubResource("shape_1p200_1p200_1p200")
+
+[node name="Crate9" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 25.5, 0.5, 9.2)
+mesh = SubResource("mesh_1p000_1p000_1p000")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate9Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 25.5, 0.5, 9.2)
+shape = SubResource("shape_1p000_1p000_1p000")
+
+[node name="Crate10" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 24.6, 0.5, 10.6)
+mesh = SubResource("mesh_1p000_1p000_1p000")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Crate10Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 24.6, 0.5, 10.6)
+shape = SubResource("shape_1p000_1p000_1p000")
+
+[node name="CrateStacked1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2.5, 1.7, 8.1)
+mesh = SubResource("mesh_1p000_1p000_1p000")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="CrateStacked1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 2.5, 1.7, 8.1)
+shape = SubResource("shape_1p000_1p000_1p000")
+
+[node name="LoadingDock" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 22, 0.6, 19.75)
+mesh = SubResource("mesh_16p000_1p200_7p500")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="LoadingDockShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 22, 0.6, 19.75)
+shape = SubResource("shape_16p000_1p200_7p500")
+
+[node name="DockEdge" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 22, 1.25, 16)
+mesh = SubResource("mesh_16p000_0p100_0p200")
+surface_material_override/0 = SubResource("mat_hazard")
+
+[node name="DockEdgeShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 22, 1.25, 16)
+shape = SubResource("shape_16p000_0p100_0p200")
+
+[node name="DockRamp" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(0.98163, -0.19081, 0.00000, 0.19081, 0.98163, 0.00000, -0.00000, 0.00000, 1.00000, 11.1, 0.55, 19.5)
+mesh = SubResource("mesh_6p200_0p300_4p000")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="DockRampShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(0.98163, -0.19081, 0.00000, 0.19081, 0.98163, 0.00000, -0.00000, 0.00000, 1.00000, 11.1, 0.55, 19.5)
+shape = SubResource("shape_6p200_0p300_4p000")
+
+[node name="DockRail" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 22, 1.7, 23.45)
+mesh = SubResource("mesh_16p000_1p000_0p100")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="DockRailShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 22, 1.7, 23.45)
+shape = SubResource("shape_16p000_1p000_0p100")
+
+[node name="Barrel1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -6, 0.5, -1.5)
+mesh = SubResource("mesh_0p700_1p000_0p700")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Barrel1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -6, 0.5, -1.5)
+shape = SubResource("shape_0p700_1p000_0p700")
+
+[node name="Barrel2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -5.2, 0.5, -1.9)
+mesh = SubResource("mesh_0p700_1p000_0p700")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Barrel2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -5.2, 0.5, -1.9)
+shape = SubResource("shape_0p700_1p000_0p700")
+
+[node name="Barrel3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 7, 0.5, 1.6)
+mesh = SubResource("mesh_0p700_1p000_0p700")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Barrel3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 7, 0.5, 1.6)
+shape = SubResource("shape_0p700_1p000_0p700")
+
+[node name="Barrel4" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 12, 0.5, -1.8)
+mesh = SubResource("mesh_0p700_1p000_0p700")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Barrel4Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 12, 0.5, -1.8)
+shape = SubResource("shape_0p700_1p000_0p700")
+
+[node name="FallenBeam" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.5, 0.2, 1.4)
+mesh = SubResource("mesh_5p000_0p400_0p400")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="FallenBeamShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.5, 0.2, 1.4)
+shape = SubResource("shape_5p000_0p400_0p400")
+
+[node name="StartStripe" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -28.9, 0.01, 0)
+mesh = SubResource("mesh_5p800_0p020_6p000")
+surface_material_override/0 = SubResource("mat_hazard")
+
+[node name="StartStripeShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -28.9, 0.01, 0)
+shape = SubResource("shape_5p800_0p020_6p000")
+
+[node name="ExitStripe" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 29.45, 0.01, 0)
+mesh = SubResource("mesh_4p900_0p020_6p000")
+surface_material_override/0 = SubResource("mat_hazard")
+
+[node name="ExitStripeShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 29.45, 0.01, 0)
+shape = SubResource("shape_4p900_0p020_6p000")
+
+[node name="StartPoints" type="Node3D" parent="."]
+
+[node name="Start1" type="Marker3D" parent="StartPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 0.05, -2.25)
+
+[node name="Start2" type="Marker3D" parent="StartPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 0.05, -0.75)
+
+[node name="Start3" type="Marker3D" parent="StartPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 0.05, 0.75)
+
+[node name="Start4" type="Marker3D" parent="StartPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.5, 0.05, 2.25)
+
+[node name="Start5" type="Marker3D" parent="StartPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.5, 0.05, -2.25)
+
+[node name="Start6" type="Marker3D" parent="StartPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.5, 0.05, -0.75)
+
+[node name="Start7" type="Marker3D" parent="StartPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.5, 0.05, 0.75)
+
+[node name="Start8" type="Marker3D" parent="StartPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.5, 0.05, 2.25)
+
+[node name="Extraction" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0, 0)
+
+[node name="Light" type="OmniLight3D" parent="Extraction"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 3, 0)
+light_color = Color(0.4, 1, 0.5, 1)
+light_energy = 2.0
+omni_range = 8.0
+
+[node name="Sign" type="Label3D" parent="Extraction"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.6, 4.2, 0)
+pixel_size = 0.01
+modulate = Color(0.55, 1, 0.6, 1)
+outline_size = 10
+font_size = 64
+text = "EXIT
+back to the prison"
+
+[node name="EntrySign" type="Label3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -31.4, 4.0, 0)
+pixel_size = 0.01
+modulate = Color(1, 0.85, 0.4, 1)
+outline_size = 10
+font_size = 48
+text = "THE OLD WORKSHOPS
+scavenging area (test)"
+
