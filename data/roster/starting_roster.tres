@@ -1,0 +1,390 @@
+[gd_resource type="Resource" script_class="Roster" load_steps=29 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/gang_definition.gd" id="1_dth5y"]
+[ext_resource type="Script" path="res://scripts/data/npc_definition.gd" id="2_i44wx"]
+[ext_resource type="Script" path="res://scripts/data/relationship_seed.gd" id="3_no2dc"]
+[ext_resource type="Script" path="res://scripts/data/roster.gd" id="4_etc37"]
+
+[sub_resource type="Resource" id="Resource_6f8sd"]
+script = ExtResource("1_dth5y")
+id = &"ironwood"
+display_name = "Ironwood Crew"
+color = Color(0.16, 0.42, 0.22, 1)
+leader = &"deacon"
+rivals = Array[StringName]([&"harbor"])
+description = "Old crew from the Ironwood district. Organised, patient, runs most of the block's trade."
+
+[sub_resource type="Resource" id="Resource_5x4v1"]
+script = ExtResource("1_dth5y")
+id = &"harbor"
+display_name = "Harbor Line"
+color = Color(0.52, 0.12, 0.16, 1)
+leader = &"gauge"
+rivals = Array[StringName]([&"ironwood"])
+description = "Dock-side crew. Smaller and louder, wants Ironwood's place."
+
+[sub_resource type="Resource" id="Resource_rrjwv"]
+script = ExtResource("2_i44wx")
+id = &"deacon"
+first_name = "Marcus"
+last_name = "Hale"
+nickname = "Deacon"
+skin_tone = Color(0.36, 0.24, 0.17, 1)
+build = 1.04
+loyalty = 70
+ambition = 85
+fear = 15
+respect = 60
+intelligence = 80
+aggression = 55
+greed = 60
+reliability = 70
+reputation = 80
+gang = &"ironwood"
+gang_rank = 2
+cell = &"C1"
+start_spot = &"cell_bunk/C1_0"
+bio = "Shot-caller of the Ironwood Crew. Calculating; prefers leverage to fists."
+
+[sub_resource type="Resource" id="Resource_hgpe1"]
+script = ExtResource("2_i44wx")
+id = &"moss"
+first_name = "Tyrell"
+last_name = "Moss"
+skin_tone = Color(0.3, 0.2, 0.14, 1)
+build = 1.08
+loyalty = 90
+ambition = 40
+fear = 20
+respect = 55
+intelligence = 45
+aggression = 80
+greed = 30
+reliability = 75
+reputation = 55
+gang = &"ironwood"
+gang_rank = 1
+cell = &"C1"
+bunk = 1
+job = &"work_yard"
+start_spot = &"cell_bunk/C1_1"
+bio = "Deacon's enforcer. Loyal to a fault."
+
+[sub_resource type="Resource" id="Resource_efc5c"]
+script = ExtResource("2_i44wx")
+id = &"spoke"
+first_name = "Danny"
+last_name = "Kowalski"
+nickname = "Spoke"
+skin_tone = Color(0.86, 0.7, 0.58, 1)
+build = 0.95
+ambition = 60
+fear = 35
+respect = 40
+intelligence = 60
+aggression = 30
+greed = 90
+reliability = 40
+reputation = 35
+gang = &"ironwood"
+gang_rank = 1
+cell = &"C2"
+job = &"work_orderly"
+start_spot = &"cell_bunk/C2_0"
+bio = "Ironwood's hustler. Always has something to sell."
+
+[sub_resource type="Resource" id="Resource_ik8ny"]
+script = ExtResource("2_i44wx")
+id = &"ortega"
+first_name = "Luis"
+last_name = "Ortega"
+skin_tone = Color(0.66, 0.47, 0.33, 1)
+loyalty = 65
+ambition = 85
+fear = 40
+respect = 60
+intelligence = 55
+aggression = 45
+reliability = 60
+reputation = 20
+gang = &"ironwood"
+gang_rank = 1
+cell = &"C2"
+bunk = 1
+job = &"work_yard"
+start_spot = &"cell_bunk/C2_1"
+bio = "Newer to the crew and hungry to rise. Quietly friendly with Callahan of the Harbor Line."
+
+[sub_resource type="Resource" id="Resource_14nwd"]
+script = ExtResource("2_i44wx")
+id = &"gauge"
+first_name = "Victor"
+last_name = "Reyes"
+nickname = "Gauge"
+skin_tone = Color(0.62, 0.44, 0.3, 1)
+build = 1.06
+loyalty = 60
+ambition = 80
+fear = 10
+respect = 35
+intelligence = 55
+aggression = 90
+greed = 65
+reputation = 75
+gang = &"harbor"
+gang_rank = 2
+cell = &"C3"
+start_spot = &"cell_bunk/C3_0"
+bio = "Leader of the Harbor Line. Aggressive and impatient."
+
+[sub_resource type="Resource" id="Resource_jlddp"]
+script = ExtResource("2_i44wx")
+id = &"callahan"
+first_name = "Sean"
+last_name = "Callahan"
+skin_tone = Color(0.9, 0.74, 0.62, 1)
+loyalty = 75
+ambition = 40
+fear = 30
+respect = 70
+intelligence = 60
+aggression = 35
+greed = 30
+reliability = 85
+reputation = 40
+gang = &"harbor"
+gang_rank = 1
+cell = &"C3"
+bunk = 1
+job = &"work_orderly"
+start_spot = &"cell_bunk/C3_1"
+bio = "Reliable Harbor Line member. Friendly with Ortega, which Gauge doesn't know about."
+
+[sub_resource type="Resource" id="Resource_f3huk"]
+script = ExtResource("2_i44wx")
+id = &"fifty"
+first_name = "Andre"
+last_name = "Price"
+nickname = "Fifty"
+skin_tone = Color(0.33, 0.22, 0.15, 1)
+build = 0.97
+loyalty = 70
+ambition = 25
+fear = 80
+respect = 55
+intelligence = 35
+aggression = 30
+greed = 40
+reliability = 55
+reputation = 15
+gang = &"harbor"
+gang_rank = 1
+cell = &"C4"
+job = &"work_yard"
+start_spot = &"cell_bunk/C4_0"
+bio = "Follows orders, mostly out of fear of Gauge."
+
+[sub_resource type="Resource" id="Resource_3peu0"]
+script = ExtResource("2_i44wx")
+id = &"pops"
+first_name = "Walter"
+last_name = "Greene"
+nickname = "Pops"
+skin_tone = Color(0.42, 0.29, 0.2, 1)
+build = 0.96
+loyalty = 60
+ambition = 20
+fear = 20
+respect = 85
+intelligence = 75
+aggression = 20
+greed = 25
+reliability = 90
+reputation = 85
+cell = &"C5"
+job = &"work_orderly"
+start_spot = &"cell_bunk/C5_0"
+bio = "Old-timer who has seen it all. Respected by everyone; belongs to no one."
+
+[sub_resource type="Resource" id="Resource_p5y00"]
+script = ExtResource("2_i44wx")
+id = &"kevin"
+first_name = "Kevin"
+last_name = "Liu"
+skin_tone = Color(0.88, 0.74, 0.58, 1)
+build = 0.94
+loyalty = 40
+ambition = 45
+fear = 90
+respect = 60
+intelligence = 65
+aggression = 15
+greed = 30
+reliability = 60
+reputation = 5
+cell = &"C5"
+bunk = 1
+job = &"work_yard"
+start_spot = &"cell_bunk/C5_1"
+bio = "New arrival. Scared and trying to stay out of everyone's way. Pops looks out for him."
+
+[sub_resource type="Resource" id="Resource_4khop"]
+script = ExtResource("2_i44wx")
+id = &"static"
+first_name = "Ray"
+last_name = "Dunn"
+nickname = "Static"
+skin_tone = Color(0.82, 0.66, 0.52, 1)
+build = 1.03
+loyalty = 15
+ambition = 30
+fear = 25
+respect = 25
+aggression = 85
+greed = 40
+reliability = 35
+cell = &"C6"
+start_spot = &"cell_bunk/C6_0"
+bio = "Loner with a short temper. Avoids everyone, and everyone avoids him."
+
+[sub_resource type="Resource" id="Resource_7cn10"]
+script = ExtResource("2_i44wx")
+id = &"morrow"
+first_name = "Linda"
+last_name = "Morrow"
+role = 1
+title = "Sgt."
+skin_tone = Color(0.75, 0.58, 0.45, 1)
+loyalty = 80
+fear = 15
+respect = 85
+intelligence = 70
+aggression = 40
+greed = 10
+reliability = 95
+reputation = 75
+start_spot = &"officer_station/Desk"
+bio = "Day-shift sergeant. By the book, and the inmates know it."
+
+[sub_resource type="Resource" id="Resource_ybq63"]
+script = ExtResource("2_i44wx")
+id = &"banks"
+first_name = "Derek"
+last_name = "Banks"
+role = 1
+title = "CO"
+skin_tone = Color(0.4, 0.27, 0.19, 1)
+build = 1.05
+loyalty = 60
+ambition = 30
+fear = 40
+respect = 70
+intelligence = 55
+aggression = 20
+greed = 20
+reliability = 60
+reputation = 50
+shift = 1
+rule_attitude = 1
+start_spot = &"staff_door/Exit"
+bio = "Evening-shift officer. Easygoing; lets small things slide."
+
+[sub_resource type="Resource" id="Resource_o76sx"]
+script = ExtResource("2_i44wx")
+id = &"whitaker"
+first_name = "Paul"
+last_name = "Whitaker"
+role = 1
+title = "CO"
+skin_tone = Color(0.86, 0.69, 0.56, 1)
+build = 1.02
+loyalty = 30
+ambition = 60
+fear = 30
+respect = 30
+intelligence = 60
+greed = 85
+reliability = 45
+reputation = 45
+shift = 2
+rule_attitude = 2
+start_spot = &"staff_door/Exit"
+bio = "Night-shift officer. Can be bought, and Gauge knows it."
+
+[sub_resource type="Resource" id="Resource_80eib"]
+script = ExtResource("3_no2dc")
+a = &"deacon"
+b = &"gauge"
+affinity = -40
+respect = 30
+note = "Rival leaders. They hate each other but take each other seriously."
+
+[sub_resource type="Resource" id="Resource_xx0iw"]
+script = ExtResource("3_no2dc")
+a = &"deacon"
+b = &"moss"
+affinity = 30
+respect = 30
+note = "Moss would do anything for Deacon."
+
+[sub_resource type="Resource" id="Resource_ahmww"]
+script = ExtResource("3_no2dc")
+a = &"gauge"
+b = &"fifty"
+affinity = -15
+respect = 20
+note = "Fifty follows Gauge out of fear."
+
+[sub_resource type="Resource" id="Resource_ye5ic"]
+script = ExtResource("3_no2dc")
+a = &"ortega"
+b = &"callahan"
+affinity = 65
+respect = 20
+note = "Friendly across gang lines. Neither crew knows."
+
+[sub_resource type="Resource" id="Resource_bhb86"]
+script = ExtResource("3_no2dc")
+a = &"pops"
+b = &"kevin"
+affinity = 50
+respect = 30
+note = "Pops took the new kid under his wing."
+
+[sub_resource type="Resource" id="Resource_xj0jh"]
+script = ExtResource("3_no2dc")
+a = &"static"
+b = &"moss"
+affinity = -35
+note = "Bad blood from an old shoving match."
+
+[sub_resource type="Resource" id="Resource_88uac"]
+script = ExtResource("3_no2dc")
+a = &"whitaker"
+b = &"gauge"
+affinity = 40
+respect = 10
+hidden = true
+note = "A quiet, paid arrangement."
+
+[sub_resource type="Resource" id="Resource_7mnyp"]
+script = ExtResource("3_no2dc")
+a = &"morrow"
+b = &"static"
+affinity = -30
+respect = -10
+note = "She has written him up more than anyone."
+
+[sub_resource type="Resource" id="Resource_1rdhj"]
+script = ExtResource("3_no2dc")
+a = &"banks"
+b = &"pops"
+affinity = 30
+respect = 20
+note = "They talk baseball on quiet evenings."
+
+[resource]
+script = ExtResource("4_etc37")
+gangs = Array[ExtResource("1_dth5y")]([SubResource("Resource_6f8sd"), SubResource("Resource_5x4v1")])
+npcs = Array[ExtResource("2_i44wx")]([SubResource("Resource_rrjwv"), SubResource("Resource_hgpe1"), SubResource("Resource_efc5c"), SubResource("Resource_ik8ny"), SubResource("Resource_14nwd"), SubResource("Resource_jlddp"), SubResource("Resource_f3huk"), SubResource("Resource_3peu0"), SubResource("Resource_p5y00"), SubResource("Resource_4khop"), SubResource("Resource_7cn10"), SubResource("Resource_ybq63"), SubResource("Resource_o76sx")])
+relationships = Array[ExtResource("3_no2dc")]([SubResource("Resource_80eib"), SubResource("Resource_xx0iw"), SubResource("Resource_ahmww"), SubResource("Resource_ye5ic"), SubResource("Resource_bhb86"), SubResource("Resource_xj0jh"), SubResource("Resource_88uac"), SubResource("Resource_7mnyp"), SubResource("Resource_1rdhj")])

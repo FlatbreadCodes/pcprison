@@ -4,8 +4,16 @@ extends Node3D
 ## Every server loads this same scene, so every server starts with the same map
 ## and the same spawn points. On the server this script also creates and removes
 ## player characters; $PlayerSpawner copies them to every client.
+## $Simulation holds the prison clock and the NPC director (server logic);
+## $NpcSpawner copies NPC bodies to every client.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+
+## Server settings, set by main.gd before the world is added (see --world, --fresh, --timescale).
+## The NPC director and clock under $Simulation read them.
+var save_name := "default"
+var fresh_world := false
+var debug_speed := 1.0
 
 @onready var players_root: Node3D = $Players
 @onready var spawn_points: Array[Node] = $SpawnPoints.get_children()

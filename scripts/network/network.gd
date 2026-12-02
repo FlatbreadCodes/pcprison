@@ -4,8 +4,9 @@ extends Node
 ## How a session works:
 ##   1. A server is started with host_game() (the host also plays) or as a dedicated server.
 ##   2. A client calls join_game(). Once ENet connects, the client sends its game
-##      version and name to the server (_register). The server checks the version
-##      and either accepts the player or refuses them.
+##      version, a fingerprint of its starting data (roster and schedule) and its
+##      name to the server (_register). The server checks both and either
+##      accepts the player or refuses them.
 ##   3. Accepted players are kept in `players` (server only) and announced with
 ##      player_registered. The world listens to that signal and spawns a character.
 ##
@@ -20,6 +21,8 @@ signal session_ended(reason: String)
 signal player_registered(peer_id: int, info: Dictionary)
 ## Server only: a registered player disconnected.
 signal player_left(peer_id: int)
+
+const GameData := preload("res://scripts/data/game_data.gd")
 
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 16
@@ -117,12 +120,12 @@ static func clean_name(raw: Variant) -> String:
 # --- Handshake ---------------------------------------------------------------
 
 func _on_connected_to_server() -> void:
-	_register.rpc_id(SERVER_ID, game_version(), player_name)
+	_register.rpc_id(SERVER_ID, game_version(), GameData.fingerprint(), player_name)
 
 
-## Client -> server: "here is my version and the name I'd like".
+## Client -> server: "here is my version, my starting-data fingerprint, and the name I'd like".
 @rpc("any_peer", "call_remote", "reliable")
-func _register(version: Variant, requested_name: Variant) -> void:
+func _register(version: Variant, data_fingerprint: Variant, requested_name: Variant) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -130,6 +133,9 @@ func _register(version: Variant, requested_name: Variant) -> void:
 		return
 	if typeof(version) != TYPE_STRING or version != game_version():
 		_refuse(id, "Version mismatch: the server runs %s, you run %s." % [game_version(), str(version)])
+		return
+	if data_fingerprint != GameData.fingerprint():
+		_refuse(id, "Game data mismatch: your prison population or schedule differs from the server's.")
 		return
 	_add_player(id, requested_name)
 	_accepted.rpc_id(id)

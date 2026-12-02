@@ -1,0 +1,145 @@
+[gd_resource type="Resource" script_class="Schedule" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/schedule_block.gd" id="1_0odnr"]
+[ext_resource type="Script" path="res://scripts/data/schedule.gd" id="2_g148a"]
+
+[sub_resource type="Resource" id="Resource_k7u1w"]
+script = ExtResource("1_0odnr")
+label = "Lock-in"
+kind = 0
+mandatory = true
+options = Dictionary[StringName, float]({
+&"sleep": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_wgsoi"]
+script = ExtResource("1_0odnr")
+label = "Wake-up"
+start = "06:00"
+kind = 1
+mandatory = true
+options = Dictionary[StringName, float]({
+&"wake": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_gfo6u"]
+script = ExtResource("1_0odnr")
+label = "Morning count"
+start = "06:15"
+kind = 2
+mandatory = true
+options = Dictionary[StringName, float]({
+&"count": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_pihru"]
+script = ExtResource("1_0odnr")
+label = "Breakfast"
+start = "06:30"
+kind = 3
+mandatory = true
+options = Dictionary[StringName, float]({
+&"meal": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_3f3gb"]
+script = ExtResource("1_0odnr")
+label = "Work and programs"
+start = "07:30"
+kind = 4
+options = Dictionary[StringName, float]({
+&"cell_time": 1.0,
+&"dayroom": 1.0,
+&"job": 3.0
+})
+
+[sub_resource type="Resource" id="Resource_we8sn"]
+script = ExtResource("1_0odnr")
+label = "Midday count"
+start = "11:30"
+kind = 2
+mandatory = true
+options = Dictionary[StringName, float]({
+&"count": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_chxvp"]
+script = ExtResource("1_0odnr")
+label = "Lunch"
+start = "12:00"
+kind = 3
+mandatory = true
+options = Dictionary[StringName, float]({
+&"meal": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_p6hcw"]
+script = ExtResource("1_0odnr")
+label = "Work and yard"
+start = "13:00"
+kind = 4
+options = Dictionary[StringName, float]({
+&"dayroom": 0.6,
+&"job": 3.0,
+&"yard_hoops": 0.8,
+&"yard_tables": 0.8,
+&"yard_workout": 0.8
+})
+
+[sub_resource type="Resource" id="Resource_cj6m5"]
+script = ExtResource("1_0odnr")
+label = "Standing count"
+start = "16:00"
+kind = 2
+mandatory = true
+options = Dictionary[StringName, float]({
+&"count": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_0bqt6"]
+script = ExtResource("1_0odnr")
+label = "Dinner"
+start = "16:30"
+kind = 3
+mandatory = true
+options = Dictionary[StringName, float]({
+&"meal": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_7xsae"]
+script = ExtResource("1_0odnr")
+label = "Recreation"
+start = "17:30"
+options = Dictionary[StringName, float]({
+&"cell_time": 0.6,
+&"dayroom": 1.0,
+&"yard_hoops": 1.0,
+&"yard_tables": 1.0,
+&"yard_wall": 0.7,
+&"yard_workout": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_i2yef"]
+script = ExtResource("1_0odnr")
+label = "Evening count"
+start = "21:30"
+kind = 2
+mandatory = true
+options = Dictionary[StringName, float]({
+&"count": 1.0
+})
+
+[sub_resource type="Resource" id="Resource_oqstf"]
+script = ExtResource("1_0odnr")
+label = "Lock-in"
+start = "22:00"
+kind = 0
+mandatory = true
+options = Dictionary[StringName, float]({
+&"sleep": 1.0
+})
+
+[resource]
+script = ExtResource("2_g148a")
+blocks = Array[ExtResource("1_0odnr")]([SubResource("Resource_k7u1w"), SubResource("Resource_wgsoi"), SubResource("Resource_gfo6u"), SubResource("Resource_pihru"), SubResource("Resource_3f3gb"), SubResource("Resource_we8sn"), SubResource("Resource_chxvp"), SubResource("Resource_p6hcw"), SubResource("Resource_cj6m5"), SubResource("Resource_0bqt6"), SubResource("Resource_7xsae"), SubResource("Resource_i2yef"), SubResource("Resource_oqstf")])
+shift_starts = PackedStringArray("06:00", "14:00", "22:00")
