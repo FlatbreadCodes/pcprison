@@ -72,6 +72,21 @@ size_flags_horizontal = 3
 placeholder_text = "Inmate"
 max_length = 16
 
+[node name="RoleLabel" type="Label" parent="Center/Panel/Margin/Rows/Fields"]
+layout_mode = 2
+text = "Play as"
+
+[node name="RoleOption" type="OptionButton" parent="Center/Panel/Margin/Rows/Fields"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+selected = 0
+item_count = 2
+popup/item_0/text = "Inmate"
+popup/item_0/id = 0
+popup/item_1/text = "Correctional officer"
+popup/item_1/id = 1
+
 [node name="AddressLabel" type="Label" parent="Center/Panel/Margin/Rows/Fields"]
 layout_mode = 2
 text = "Server address"

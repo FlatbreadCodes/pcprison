@@ -3,7 +3,7 @@ extends RefCounted
 ## Who the NPC *is* stays in its NpcDefinition; this is what they're doing
 ## and what has happened to them. Saved by world_save.gd.
 
-const MAX_MEMORIES := 8
+const MAX_MEMORIES := 12
 
 var def: NpcDefinition
 var id: StringName
@@ -40,10 +40,25 @@ var start_at := 0.0
 var next_review := 0.0
 var on_duty := false
 
+# --- Attention (runtime only, never saved) ---
+## Who they're turned towards, until when (real seconds).
+var focus: Node3D = null
+var focus_until := 0.0
+## Walking over to a player: 0 = no, 1 = going, 2 = talking, 3 = walking back.
+var visit_state := 0
+var visit_player: Node3D = null
+var visit_kind: StringName = &""
+var visit_until := 0.0
+## What they last said (shown as a speech bubble); the counter re-shows repeated lines.
+var say_text := ""
+var say_seq := 0
+
 # --- Persistent standing ---
 var reputation := 0
 ## Important things that happened to them, newest last. Each is a Dictionary:
-## {kind, other, day, weight}.
+## {kind, other, day, weight} plus, for encounters with players, the player's
+## name at the time and the prison minute: {name, minute}. `other` is an NPC id
+## or a player identity (temporary "session-..." identities for now).
 var memories: Array[Dictionary] = []
 
 
@@ -53,12 +68,25 @@ func _init(definition: NpcDefinition) -> void:
 	reputation = definition.reputation
 
 
+## The newest memory of this kind about `other`, or an empty Dictionary.
+func last_memory(kind: StringName, other: String) -> Dictionary:
+	for i in range(memories.size() - 1, -1, -1):
+		if memories[i].kind == String(kind) and memories[i].other == other:
+			return memories[i]
+	return {}
+
+
 func is_moving() -> bool:
 	return path_index < path.size() or needs_path
 
 
-func remember(kind: StringName, other: StringName, day: int, weight: int) -> void:
-	memories.append({"kind": String(kind), "other": String(other), "day": day, "weight": weight})
+func remember(kind: StringName, other: StringName, day: int, weight: int, other_name := "", minute := -1) -> void:
+	var memory := {"kind": String(kind), "other": String(other), "day": day, "weight": weight}
+	if other_name != "":
+		memory["name"] = other_name
+	if minute >= 0:
+		memory["minute"] = minute
+	memories.append(memory)
 	while memories.size() > MAX_MEMORIES:
 		memories.pop_front()
 

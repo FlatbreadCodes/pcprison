@@ -26,10 +26,20 @@ const SMOOTHING := 18.0
 ## Further than this from the server's position, a copy jumps there instead.
 const SNAP_DISTANCE := 3.0
 
+const OFFICER_UNIFORM := Color(0.12, 0.17, 0.3)
+const SKIN := Color(0.72, 0.53, 0.4)
+const HAIR := Color(0.16, 0.11, 0.08)
+
 ## Replicated from the server to everyone (see the StateSync node).
 var sync_position := Vector3.ZERO
 var sync_yaw := 0.0
 var display_name := ""
+## "inmate" or "officer". Replicated at spawn so every game shows the right uniform.
+var role := "inmate"
+
+## Server only: who NPCs remember this player as (a temporary session identity
+## until accounts exist; see network.gd). Never sent to clients.
+var identity := ""
 
 ## Server only: where to put the player back if they fall out of the world.
 var spawn_position := Vector3.ZERO
@@ -66,6 +76,9 @@ func _ready() -> void:
 		global_position = sync_position
 		rotation.y = sync_yaw
 	name_label.text = display_name
+	if role == "officer":
+		$Model.set_look(OFFICER_UNIFORM, SKIN, HAIR, null, true)
+		name_label.modulate = Color(0.75, 0.85, 1.0)
 
 	if is_local():
 		camera.current = true

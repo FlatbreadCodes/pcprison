@@ -7,7 +7,7 @@ extends Node
 const WORLD_SCENE := preload("res://scenes/world/test_yard.tscn")
 
 ## Server world options from the command line (see _apply_command_line).
-var _world_options := {"save_name": "default", "fresh_world": false, "debug_speed": 1.0}
+var _world_options := {"save_name": "default", "fresh_world": false, "debug_speed": 1.0, "start_time": ""}
 
 @onready var level: Node3D = $Level
 @onready var menu: Control = $UI/MainMenu
@@ -98,9 +98,11 @@ func _clear_level() -> void:
 ##   --join=ADDRESS    join straight away
 ##   --port=NUMBER     port to host on or join (default 7777)
 ##   --name=NAME       your player name
+##   --role=ROLE       inmate (default) or officer
 ##   --world=NAME      which saved world a server loads and saves (default "default")
 ##   --fresh           start that world over from the starting population
 ##   --timescale=N     testing only: run prison time N times faster than normal
+##   --start=HH:MM     testing only: a fresh world starts at this time on Day 1 (default 06:00)
 func _apply_command_line() -> void:
 	var args := {}
 	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
@@ -111,10 +113,14 @@ func _apply_command_line() -> void:
 	if args.has("name"):
 		Network.player_name = Network.clean_name(args["name"])
 		menu.set_player_name(Network.player_name)
+	if args.get("role", "") in Network.ROLES:
+		Network.player_role = args["role"]
+		menu.set_role(Network.player_role)
 	if args.has("world") and args["world"] != "":
 		_world_options.save_name = args["world"]
 	_world_options.fresh_world = args.has("fresh")
 	_world_options.debug_speed = maxf(1.0, float(args.get("timescale", 1.0)))
+	_world_options.start_time = str(args.get("start", ""))
 	var headless := DisplayServer.get_name() == "headless"
 	if args.has("join"):
 		var address: String = args["join"] if args["join"] != "" else "127.0.0.1"

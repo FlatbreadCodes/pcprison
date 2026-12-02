@@ -3,7 +3,8 @@
 A modern-day, third-person multiplayer prison sandbox, built in **Godot 4.5** (GDScript, Compatibility renderer).
 
 - **Milestone 1:** the multiplayer foundation. Host or join a session and see the other players move around a small corner of the prison: the yard and one cell block.
-- **Milestone 2 (this), first slice:** a living population. 10 inmates (two gangs and three independents) and 3 correctional officers follow the prison's daily schedule on a shared clock that runs at 3x. The server runs them and saves them.
+- **Milestone 3 (this): NPC awareness and interactions.** NPCs notice nearby players and react in character, officers call out suspicious behaviour, and players can talk to NPCs (E), with results remembered on the server.
+- **Milestone 2, first slice:** a living population. 10 inmates (two gangs and three independents) and 3 correctional officers follow the prison's daily schedule on a shared clock that runs at 3x. The server runs them and saves them.
 
 ## Run it
 1. Install **Godot 4.5** (standard edition, not .NET).
@@ -25,7 +26,7 @@ godot --headless --path . -- --server      # dedicated server, no player
 **Two PCs on the same network:** host on one PC, then join from the other using the host's local IP address (for example `192.168.1.20`). Allow Godot through the host's firewall on **UDP port 7777**. Playing over the internet needs port forwarding on the host's router (or a hosted server later).
 
 ## Controls
-WASD or the arrow keys move · Shift sprint · Space jump · mouse look · **F3** shows or hides what each NPC is doing · Esc frees the mouse (click to capture it again) · **Leave session** (top right) appears while the mouse is free.
+WASD or the arrow keys move · Shift sprint · Space jump · mouse look · **E** talk to the NPC in front of you (number keys pick an answer, E again leaves) · **F3** shows or hides what each NPC is doing · Esc frees the mouse (click to capture it again) · **Leave session** (top right) appears while the mouse is free.
 
 ## Launch options
 Put them after `--` on the command line, or in **Debug > Customize Run Instances** in the editor.
@@ -37,6 +38,8 @@ Put them after `--` on the command line, or in **Debug > Customize Run Instances
 | `--world=NAME` | Which saved world the server loads and saves (default `default`) |
 | `--fresh` | Start that world over from the starting population |
 | `--timescale=N` | **Testing only:** prison time runs N times faster (e.g. 60 = a prison hour per real minute) |
+| `--start=HH:MM` | **Testing only:** a *fresh* world starts at this prison time on Day 1 (e.g. `--start=17:30` for recreation, `--start=22:10` for lock-in) |
+| `--role=officer` | Play as a correctional officer (default `inmate`; also in the menu) |
 
 ## How it's organised
 ```
@@ -57,6 +60,9 @@ scripts/npc/npc_director.gd   server: runs every NPC (decisions, movement, bodie
 scripts/npc/npc_brain.gd      the decision rules (activities and scoring)
 scripts/npc/npc_state.gd      one NPC's changing state (what gets saved)
 scripts/npc/relationships.gd  relationships and how they change
+scripts/npc/npc_awareness.gd  which NPCs notice which players (server, twice a second)
+scripts/npc/npc_dialogue.gd   reaction rules and NPC lines
+scripts/npc/npc_interactions.gd  talking to NPCs over the network (server checks every request)
 scripts/persistence/world_save.gd   reading and writing a server's world file
 ```
 
@@ -89,6 +95,59 @@ Each has 8 personality traits (loyalty, ambition, fear, respect, intelligence, a
 
 **Bodies only when needed:** with nobody connected, a dedicated server keeps simulating the NPCs' minds (cheap) but spawns no bodies and sends nothing.
 
+## NPC awareness and interactions (Milestone 3)
+**Player identity (temporary).** There are no player accounts yet, so the server gives each player a *session identity* (`session-<server run>-<n>`). It is not the network connection id, and it is not permanent:
+- It survives a quick reconnect from the same running game, which sends the same random token.
+- Restarting either the game or the server gives a new identity.
+
+NPC memories and relationships with players are saved, but after a restart the NPCs won't recognise the same person. When accounts exist, `Network._identity_for()` is the one place to change.
+
+**Roles.** Pick Inmate or Correctional officer in the menu (or `--role=officer`). The server checks the value. Officer players wear the navy uniform and cap. Anyone can pick officer for now.
+
+**Noticing (server, twice a second).**
+- **Ranges:** inmates notice players within 7 m, officers within 10 m. Inside and outside the cell block only see each other near the door.
+- **When they react:** only when a player *newly* comes near (after 30 s apart), and at most once per 90 s per NPC and player.
+- **What they remember:** walking past is never recorded.
+
+**Inmate reactions** come from attitude and personality.
+- **Attitude:** the NPC's own relationship with the player, plus how their gang mates feel about the player, minus how friendly the player is with the rival gang. Independents use only their own relationship.
+- **Asleep:** never reacts.
+- **Eating, working, at a count or walking somewhere:** at most a nod, and only to people they like.
+- **Free time:** friends walk over and greet you, the wary or unfamiliar watch you, the hostile and aggressive walk up and confront you, others nod or ignore you. Then they go back to what they were doing.
+- **Towards officer players:** inmates mostly keep their heads down.
+
+**Officers** recognise inmates and officers.
+- **What they notice** in inmate players: standing in the staff area (desk, staff door), being out of a cell after lock-in, and sprinting inside the cell block.
+- **How they respond:** they turn and call it out, but never leave their desk or patrol route. Lenient Banks ignores running. Corruptible Whitaker looks the other way for inmates he likes.
+- **Records:** each kind of incident is logged once per prison day per player.
+
+**Talking.** Walk up to an NPC: **[E] Talk to …** appears.
+
+| Who you talk to | As an inmate | As an officer |
+|---|---|---|
+| An inmate | Greet, What's going on?, Who runs things here?, Show respect, Mouth off, Leave | Greet, Everything alright here?, Leave |
+| An officer | Greet, What's next on the schedule?, Mouth off, Leave | Greet, Anything to report?, What's next?, Leave |
+
+- **Busy NPCs** brush you off ("Not now, I'm busy"), and asleep NPCs snore.
+- **Everyone sees the same thing:** the NPC turns to you, and its line appears as a speech bubble for every player.
+
+**What changes relationships** (server only, saved):
+
+| Action | Effect |
+|---|---|
+| First greeting | +2 liking, and a "met" memory |
+| Show respect | +4 liking and +3 respect, once per prison day |
+| Mouth off | −6 liking and −4 respect, once per prison hour (aggressive NPCs then hold a grudge) |
+| Officer incident | −2 liking and −3 respect, once per day per kind |
+| Repeat greetings, questions, leaving | Nothing |
+
+**Anti-cheat.** A client can only send "talk to NPC X" and "I chose option Y in conversation N". The server checks:
+- the sender is a registered player
+- they are within 3 m
+- the conversation number is theirs
+- the option was actually offered
+- they aren't sending too fast.
+
 ## Saving
 - The server saves its world to `user://saves/<world>.json`. On Windows that's `%APPDATA%\Godot\app_userdata\The Yard\saves\`.
 - It saves every 2 real minutes, when the session ends, and when the window is closed.
@@ -116,11 +175,34 @@ Each has 8 personality traits (loyalty, ambition, fear, respect, intelligence, a
 1. Run `godot --headless --path . -- --server --timescale=60`, and join from the editor or another copy.
 2. Leave, wait a minute, and join again: the clock has moved on and the NPCs have carried on with their day.
 
+## Testing Milestone 3
+1. **Two players, two roles.** Run 2 instances: `--host --start=17:30 --timescale=10` and `--join=127.0.0.1 --role=officer`. The second player appears in navy.
+2. **Reactions.** Once inmates are in the yard (about 17:45), walk the inmate player towards the basketball court. Some nod, some watch; asleep or busy NPCs ignore you. Both windows show the same speech bubbles.
+3. **Talking.** Stand next to an inmate, press **E**, then pick options with the number keys.
+   - Show respect twice: the second time they say "you said that already".
+   - Mouth off to Moss (aggressive): he answers back.
+   - Ask Pops who runs things: he stays neutral. Ask Deacon or Gauge.
+4. **Officers.** Start a fresh world with `--start=22:10`. As an inmate, walk into the cell block and towards the desk.
+   - CO Whitaker calls out "It's lock-in" and "staff area". Sprinting inside gets "Walk, don't run".
+   - Then, as an officer player, ask him "Anything to report?". He lists those incidents.
+5. **Remembering and saving.** After talking, click Leave (the server saves) and host the same world again (`--world=NAME`).
+   - Open `saves/<world>.json`: NPC memories show `met`, `respected`, `disrespected` or `incident_…` with the player's name, and `relationships` has `npc|session-…` entries.
+   - Restarting gives players new session identities, so NPCs don't recognise them again (see above).
+6. **Schedules still run.** With players standing around, the day carries on as before. Speed it up with `--timescale=240` to watch a whole day in 6 minutes.
+
+## Known limits (Milestone 3)
+- **Identity is session-only** until accounts exist (see above). Anyone can pick the officer role.
+- **No line of sight:** NPCs notice through walls, except that inside and outside the cell block can't see each other.
+- **No gangs for players yet:** gang reactions to players come only from how the player treats gang members.
+- **Fixed lines:** NPC lines come from a small fixed set, so some repeat.
+- **No combat yet:** a confrontation is words only.
+- **Speed checks don't scale yet:** awareness checks every player against every NPC. That's fine for dozens of NPCs, but hundreds need grouping by area first.
+
 ## Known limits (Milestone 2 first slice)
 - Players and NPCs walk through each other (no collision between them yet), and NPCs don't avoid each other.
 - Poses are simple (sitting, lying, bobbing); there are no animations yet.
 - The map has no canteen or workplaces yet, so meals use the day room and jobs use the yard and day room.
-- Officers don't enforce anything yet, players aren't counted or locked in, and NPCs don't react to players.
+- Officers don't enforce anything yet (they observe and call out; see Milestone 3), and players aren't counted or locked in.
 - Relationships are mutual (A likes B as much as B likes A), and memories are recorded but don't drive decisions yet.
 - Name labels overlap in crowds (F3 hides the activity line).
 

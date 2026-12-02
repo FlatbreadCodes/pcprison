@@ -10,7 +10,9 @@ extends Node
 ##
 ## Each prison minute (every 20 real seconds) the director checks the schedule
 ## and lets NPCs decide what to do (npc_brain.gd). Ten times a second it moves
-## them along their navigation paths and updates their bodies.
+## them along their navigation paths and updates their bodies. Twice a second,
+## while players are connected, it checks which NPCs notice which players
+## (npc_awareness.gd); reactions and conversations are below ("Players").
 
 const NPC_SCENE := preload("res://scenes/npc/npc.tscn")
 const GameData := preload("res://scripts/data/game_data.gd")
@@ -18,10 +20,21 @@ const Brain := preload("res://scripts/npc/npc_brain.gd")
 const NpcState := preload("res://scripts/npc/npc_state.gd")
 const Relationships := preload("res://scripts/npc/relationships.gd")
 const WorldSave := preload("res://scripts/persistence/world_save.gd")
+const Dialogue := preload("res://scripts/npc/npc_dialogue.gd")
+const Awareness := preload("res://scripts/npc/npc_awareness.gd")
 
 const MOVE_STEP := 0.1          # real seconds between movement updates
 const WALK_SPEED := 1.3         # metres per real second
 const AUTOSAVE_SECONDS := 120.0 # real seconds
+const AWARENESS_STEP := 0.5     # real seconds between awareness checks
+## How long NPCs stay turned towards a player they react to (real seconds).
+const GLANCE_SECONDS := 3.0
+const WATCH_SECONDS := 8.0
+const TALK_SECONDS := 20.0
+## How long an NPC stays with a player they walked over to (real seconds).
+const VISIT_SECONDS := 8.0
+## How close an NPC stops when walking up to a player (metres).
+const VISIT_DISTANCE := 1.3
 const REVIEW_MINUTES := 60      # how often NPCs reconsider in free time (prison minutes)
 ## Crossing these affinity lines is memorable (rival gangs start at -40, so -60 means it got personal).
 const CLOSE_AT := 50
@@ -46,10 +59,15 @@ var _move_timer := 0.0
 var _autosave_timer := 0.0
 var _save_name := "default"
 var _nav_map: RID
+var _awareness: Awareness
+var _awareness_timer := 0.0
+var _block_min := Vector3.ZERO  # cell block area (Spots/zone_cellblock)
+var _block_max := Vector3.ZERO
 
 @onready var clock: Node = $"../Clock"
 @onready var world: Node3D = owner
 @onready var npcs_root: Node3D = owner.get_node("Npcs")
+@onready var players_root: Node3D = owner.get_node("Players")
 
 
 func _ready() -> void:
@@ -62,6 +80,7 @@ func _ready() -> void:
 	_save_name = str(requested_name) if requested_name != null and str(requested_name) != "" else "default"
 	_nav_map = world.get_world_3d().navigation_map
 	relationships = Relationships.new(roster)
+	_awareness = Awareness.new(self)
 	_collect_spots()
 	for def in roster.npcs:
 		var mind := NpcState.new(def)
@@ -72,6 +91,9 @@ func _ready() -> void:
 		WorldSave.erase(_save_name)
 	var saved := WorldSave.read(_save_name)
 	if saved.is_empty():
+		var start := str(world.get("start_time"))
+		if start.contains(":"):  # testing: --start=HH:MM
+			clock.set_time(int(start.get_slice(":", 0)) * 60 + int(start.get_slice(":", 1)))
 		_place_fresh()
 		print("[World] New world '%s': Day 1, %s." % [_save_name, clock.time_text()])
 	else:
@@ -109,6 +131,12 @@ func _collect_spots() -> void:
 			}
 			ids.append(sid)
 		_areas[String(area.name)] = ids
+	var corners: Array = _areas.get("zone_cellblock", [])
+	if corners.size() == 2:
+		var a: Vector3 = _spots[corners[0]].position
+		var b: Vector3 = _spots[corners[1]].position
+		_block_min = Vector3(minf(a.x, b.x), 0, minf(a.z, b.z))
+		_block_max = Vector3(maxf(a.x, b.x), 0, maxf(a.z, b.z))
 
 
 ## A fresh server: everyone at their roster start spot. Inmates are asleep in
@@ -296,6 +324,9 @@ func _begin(mind: NpcState, activity: StringName, resume := false) -> void:
 	_set_member(mind.id, activity)
 	mind.activity = activity
 	mind.present = true
+	mind.visit_state = 0
+	mind.visit_player = null
+	mind.focus = null
 
 	if info.get("route", false):
 		mind.route = _route_for(mind, info.area)
@@ -377,6 +408,11 @@ func _go_to(mind: NpcState, target: Vector3) -> void:
 
 
 func _arrive(mind: NpcState) -> void:
+	if mind.visit_state == 1:
+		_visit_arrived(mind)
+		return
+	if mind.visit_state == 3:
+		mind.visit_state = 0
 	var info: Dictionary = Brain.ACTIVITIES[mind.activity]
 	mind.pose = info.pose
 	if info.get("route", false):
@@ -408,6 +444,12 @@ func _physics_process(delta: float) -> void:
 	var distance: float = WALK_SPEED * step * clock.debug_speed
 	for mind in minds:
 		_move(mind, distance, map_ready)
+		_update_attention(mind)
+	_awareness_timer += step
+	if _awareness_timer >= AWARENESS_STEP:
+		_awareness_timer = 0.0
+		if players_root.get_child_count() > 0:
+			_awareness.tick(players_root.get_children())
 	for body in npcs_root.get_children():
 		var mind: NpcState = _by_id.get(StringName(body.name))
 		if mind:
@@ -466,6 +508,312 @@ func _sync_bodies() -> void:
 	elif have and not want:
 		for body in npcs_root.get_children():
 			body.queue_free()
+
+
+# --- Players: noticing, reacting, talking ------------------------------------
+# Everything here runs on the server. Clients only see the results: NPCs turning
+# (their synced yaw) and speech bubbles (their synced say text).
+
+func mind_by_id(npc_id: StringName) -> NpcState:
+	return _by_id.get(npc_id)
+
+
+func in_cell_block(pos: Vector3) -> bool:
+	return pos.x >= _block_min.x and pos.x <= _block_max.x and pos.z >= _block_min.z and pos.z <= _block_max.z
+
+
+## What an officer would find suspicious about an inmate player right now.
+func suspicious_behaviour(player: Node3D) -> Array:
+	var pos := player.global_position
+	var kinds: Array = []
+	for area in ["officer_station", "staff_door"]:
+		for sid in _areas.get(area, []):
+			if _spots[sid].position.distance_to(pos) < 2.2 and "restricted" not in kinds:
+				kinds.append("restricted")
+	if _block and _block.kind == ScheduleBlock.Kind.LOCK_IN and not _in_a_cell(pos):
+		kinds.append("after_lock_in")
+	var v: Vector3 = player.velocity
+	if Vector2(v.x, v.z).length() > 4.5 and in_cell_block(pos):
+		kinds.append("running")
+	return kinds
+
+
+func _in_a_cell(pos: Vector3) -> bool:
+	for sid in _areas.get("cell_stand", []):
+		if _spots[sid].position.distance_to(pos) < 1.8:
+			return true
+	return false
+
+
+## How an NPC feels about a player: their own relationship, plus how their gang
+## mates feel about the player, minus how friendly the player is with the rival
+## gang. Independents only go by their own relationship.
+func player_attitude(mind: NpcState, identity: String) -> float:
+	var attitude := float(relationships.affinity(mind.id, identity))
+	if mind.def.gang == &"" or mind.def.is_officer():
+		return attitude
+	var mates := 0.0
+	var mate_count := 0
+	var rivals := 0.0
+	var rival_count := 0
+	var rival_gangs: Array = roster.get_gang(mind.def.gang).rivals
+	for other in minds:
+		if other == mind or other.def.gang == &"":
+			continue
+		if other.def.gang == mind.def.gang:
+			mates += relationships.affinity(other.id, identity)
+			mate_count += 1
+		elif other.def.gang in rival_gangs:
+			rivals += maxf(0.0, relationships.affinity(other.id, identity))
+			rival_count += 1
+	if mate_count > 0:
+		attitude += 0.35 * mates / mate_count
+	if rival_count > 0:
+		attitude -= 0.35 * rivals / rival_count
+	return attitude
+
+
+func is_familiar(mind: NpcState, identity: String) -> bool:
+	return not mind.last_memory(&"met", identity).is_empty() or absi(relationships.affinity(mind.id, identity)) >= 10
+
+
+func busy_level(mind: NpcState) -> int:
+	if mind.activity == &"sleep" and not mind.is_moving():
+		return Dialogue.Busy.ASLEEP
+	# (A planned-but-not-started activity doesn't make them busy yet.)
+	if mind.is_moving() or mind.activity in [&"meal", &"work_yard", &"work_orderly", &"count", &"wake", &"patrol", &"count_round"]:
+		return Dialogue.Busy.BUSY
+	return Dialogue.Busy.FREE
+
+
+func _can_visit(mind: NpcState) -> bool:
+	return busy_level(mind) == Dialogue.Busy.FREE and not _block.mandatory and not mind.def.is_officer()
+
+
+## Called by npc_awareness.gd when a player newly comes near an NPC.
+func react_to_player(mind: NpcState, player: Node3D) -> void:
+	var minute := int(clock.total_minutes)
+	var day: int = clock.day()
+	var attitude := player_attitude(mind, player.identity)
+	if mind.def.is_officer():
+		var lines: Array = Dialogue.OFFICER_TO_OFFICER if player.role == "officer" else (Dialogue.OFFICER_FRIENDLY if attitude >= Dialogue.FRIENDLY else Dialogue.OFFICER_TO_INMATE)
+		say(mind, Dialogue.pick(lines, mind.def, day, minute, player.identity), player)
+		face(mind, player, GLANCE_SECONDS)
+		return
+	var busy := busy_level(mind)
+	var reaction := Dialogue.inmate_reaction(mind.def, attitude, is_familiar(mind, player.identity), busy, player.role, day, minute)
+	match reaction:
+		Dialogue.Reaction.NOD:
+			say(mind, Dialogue.pick(Dialogue.TO_OFFICER if player.role == "officer" else Dialogue.NODS, mind.def, day, minute, player.identity), player)
+			face(mind, player, GLANCE_SECONDS)
+		Dialogue.Reaction.WATCH:
+			say(mind, Dialogue.pick(Dialogue.WATCHES, mind.def, day, minute, player.identity), player)
+			face(mind, player, WATCH_SECONDS)
+		Dialogue.Reaction.APPROACH, Dialogue.Reaction.CONFRONT:
+			var kind := &"greet" if reaction == Dialogue.Reaction.APPROACH else &"confront"
+			if _can_visit(mind):
+				_visit(mind, player, kind)
+			else:
+				say(mind, Dialogue.pick(Dialogue.WARM if kind == &"greet" else Dialogue.HOSTILE_LINES, mind.def, day, minute, player.identity), player)
+				face(mind, player, WATCH_SECONDS)
+	print("[Aware] %s notices %s (%s, attitude %d): %s" % [mind.id, player.display_name, player.role, int(attitude), Dialogue.Reaction.keys()[reaction]])
+
+
+## Called by npc_awareness.gd when an on-duty officer sees suspicious behaviour.
+## Officers call it out and turn to look, but never leave their post or route.
+func officer_callout(mind: NpcState, player: Node3D, kind: String) -> void:
+	var line := Dialogue.officer_callout(mind.def, kind, relationships.affinity(mind.id, player.identity))
+	if line == "":
+		say(mind, "*glances at %s*", player)
+		return
+	say(mind, line, player)
+	face(mind, player, WATCH_SECONDS)
+	if line.begins_with("*"):
+		return  # let it go: nothing recorded
+	# Recorded once per kind per prison day, so standing there doesn't pile up incidents.
+	if _remember_once(mind, StringName("incident_" + kind), player, 2, 1440):
+		relationships.change(mind.id, player.identity, -2, -3)
+	print("[Aware] %s calls out %s: %s" % [mind.id, player.display_name, kind])
+
+
+func say(mind: NpcState, text: String, player: Node3D = null) -> void:
+	mind.say_text = text.replace("%s", player.display_name if player else "")
+	mind.say_seq += 1
+	print("[NPC] %s: %s" % [mind.id, mind.say_text])
+
+
+## Turn towards a player for a while (only when standing still: walkers keep walking).
+func face(mind: NpcState, player: Node3D, seconds: float) -> void:
+	mind.focus = player
+	mind.focus_until = Time.get_ticks_msec() / 1000.0 + seconds
+
+
+func _update_attention(mind: NpcState) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if mind.visit_state == 2 and (now >= mind.visit_until or not is_instance_valid(mind.visit_player)):
+		_visit_return(mind)
+	if mind.focus == null:
+		return
+	if not is_instance_valid(mind.focus) or now >= mind.focus_until:
+		mind.focus = null
+		if not mind.is_moving() and mind.visit_state == 0:
+			mind.yaw = _rest_yaw(mind)
+		return
+	if not mind.is_moving() and mind.pose != &"sleep":
+		var to_player: Vector3 = mind.focus.global_position - mind.position
+		if Vector2(to_player.x, to_player.z).length() > 0.1:
+			mind.yaw = atan2(-to_player.x, -to_player.z)
+
+
+func _rest_yaw(mind: NpcState) -> float:
+	if mind.pose == &"sleep":
+		return 0.0
+	if Brain.ACTIVITIES.get(mind.activity, {}).get("route", false) and not mind.route.is_empty():
+		return _spots[mind.route[mind.route_index]].yaw
+	return _spots[mind.spot].yaw if _spots.has(mind.spot) else mind.yaw
+
+
+## Walk over to a player (to greet or confront them), then go back. Free time only.
+func _visit(mind: NpcState, player: Node3D, kind: StringName) -> void:
+	if mind.seated:
+		mind.position = _spots[mind.spot].position if _spots.has(mind.spot) else mind.position
+		mind.seated = false
+	mind.visit_state = 1
+	mind.visit_player = player
+	mind.visit_kind = kind
+	var away: Vector3 = mind.position - player.global_position
+	away.y = 0.0
+	var stop: Vector3 = player.global_position + (away.normalized() if away.length() > 0.1 else Vector3.FORWARD) * VISIT_DISTANCE
+	stop.y = mind.position.y
+	_go_to(mind, stop)
+
+
+func _visit_arrived(mind: NpcState) -> void:
+	mind.visit_state = 2
+	mind.pose = &"stand"
+	mind.visit_until = Time.get_ticks_msec() / 1000.0 + VISIT_SECONDS
+	if not is_instance_valid(mind.visit_player):
+		_visit_return(mind)
+		return
+	var lines: Array = Dialogue.WARM if mind.visit_kind == &"greet" else Dialogue.HOSTILE_LINES
+	say(mind, Dialogue.pick(lines, mind.def, clock.day(), int(clock.total_minutes), "visit"), mind.visit_player)
+	face(mind, mind.visit_player, VISIT_SECONDS)
+
+
+func _visit_return(mind: NpcState) -> void:
+	mind.visit_state = 3
+	mind.visit_player = null
+	if _spots.has(mind.spot):
+		_go_to(mind, _spots[mind.spot].position)
+	else:
+		mind.visit_state = 0
+
+
+## Remembers an encounter unless the same kind with the same player was
+## remembered within `within_minutes` (prison minutes). Returns whether it did.
+## Because memories are saved, this limit also holds across a server restart.
+func _remember_once(mind: NpcState, kind: StringName, player: Node3D, weight: int, within_minutes: int) -> bool:
+	var now := int(clock.total_minutes)
+	var last: Dictionary = mind.last_memory(kind, player.identity)
+	if not last.is_empty() and now - int(last.get("minute", -100000)) < within_minutes:
+		return false
+	mind.remember(kind, StringName(player.identity), clock.day(), weight, player.display_name, now)
+	return true
+
+
+# --- Conversations (called by npc_interactions.gd, which checks who may talk) ---
+
+## Starts a conversation. Returns {"line", "options", "end"}.
+func open_conversation(mind: NpcState, player: Node3D) -> Dictionary:
+	var busy := busy_level(mind)
+	if busy == Dialogue.Busy.ASLEEP:
+		say(mind, "*snores*")
+		return {"line": mind.say_text, "options": [], "end": true}
+	var attitude := player_attitude(mind, player.identity)
+	say(mind, Dialogue.opening(mind.def, attitude, player.role, busy), player)
+	face(mind, player, GLANCE_SECONDS if busy == Dialogue.Busy.BUSY else TALK_SECONDS)
+	if busy == Dialogue.Busy.BUSY:
+		return {"line": mind.say_text, "options": [], "end": true}
+	return {"line": mind.say_text, "options": Dialogue.options_for(mind.def.is_officer(), player.role), "end": false}
+
+
+## Answers a chosen option. Returns {"line", "end"}. Relationship changes happen
+## only here, on the server, and only for meaningful choices (with limits).
+func answer(mind: NpcState, player: Node3D, option: String) -> Dictionary:
+	var attitude := player_attitude(mind, player.identity)
+	var line := ""
+	var end := false
+	match option:
+		"greet":
+			var first: bool = mind.last_memory(&"met", player.identity).is_empty()
+			if first:
+				mind.remember(&"met", StringName(player.identity), clock.day(), 1, player.display_name, int(clock.total_minutes))
+				relationships.change(mind.id, player.identity, 2, 0)
+			line = Dialogue.greeting(mind.def, attitude, first, player.role)
+		"whats_up":
+			line = Dialogue.whats_up(mind.def, mind.activity, _rival_name(mind))
+		"who_runs":
+			line = Dialogue.who_runs(mind.def, roster)
+		"respect":
+			var counted := _remember_once(mind, &"respected", player, 1, 1440)
+			if counted:
+				relationships.change(mind.id, player.identity, 4, 3)
+			line = Dialogue.respect_reply(mind.def, not counted)
+		"mouth_off":
+			if _remember_once(mind, &"disrespected", player, 3, 60):
+				relationships.change(mind.id, player.identity, -6, -4)
+			var reply: Array = Dialogue.mouth_off_reply(mind.def, attitude)
+			line = reply[0]
+			end = true
+		"schedule":
+			line = _schedule_line()
+		"report":
+			line = _report_line(mind)
+		"all_good":
+			line = Dialogue.all_good(mind.def)
+		_:
+			line = Dialogue.leaving(mind.def, attitude)
+			end = true
+	say(mind, line, player)
+	face(mind, player, GLANCE_SECONDS if end else TALK_SECONDS)
+	return {"line": mind.say_text, "end": end}
+
+
+func end_conversation(mind: NpcState) -> void:
+	mind.focus_until = 0.0
+
+
+func _schedule_line() -> String:
+	var minute := int(clock.total_minutes) % 1440
+	for block in schedule.blocks:
+		if block.start_minute() > minute and block.label != _block.label:
+			return "Next up: %s at %s." % [block.label.to_lower(), block.start]
+	return "Lock-in till 06:00. Then we start again."
+
+
+func _report_line(mind: NpcState) -> String:
+	var lines := PackedStringArray()
+	for i in range(mind.memories.size() - 1, -1, -1):
+		var m: Dictionary = mind.memories[i]
+		if String(m.kind).begins_with("incident_") and m.has("name"):
+			lines.append("%s %s (day %d)" % [m.name, Dialogue.incident_text(String(m.kind).trim_prefix("incident_")), m.day])
+			if lines.size() == 2:
+				break
+	return "Nothing to report. Quiet shift." if lines.is_empty() else "Logged: " + "; ".join(lines) + "."
+
+
+## The inmate this NPC most dislikes, if anyone (for gossip).
+func _rival_name(mind: NpcState) -> String:
+	var worst := -20
+	var who := ""
+	for other in minds:
+		if other == mind or other.def.is_officer():
+			continue
+		var affinity := relationships.affinity(mind.id, other.id)
+		if affinity < worst and not relationships.is_hidden(mind.id, other.id):
+			worst = affinity
+			who = other.def.nickname if other.def.nickname != "" else other.def.first_name
+	return who
 
 
 # --- For tests and debugging ---------------------------------------------------

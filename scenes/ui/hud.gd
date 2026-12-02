@@ -1,5 +1,8 @@
 extends Control
-## In-game overlay: prison time, session status, player count, ping, controls and a Leave button.
+## In-game overlay: prison time, session status, player count, ping, controls,
+## a Leave button, and talking to NPCs (the "[E] Talk to" prompt and the
+## conversation panel; the conversation itself runs on the server, see
+## scripts/npc/npc_interactions.gd).
 
 signal leave_requested
 
@@ -12,6 +15,19 @@ var role_text := ""
 @onready var status_label: Label = %StatusLabel
 @onready var leave_button: Button = %LeaveButton
 @onready var clock_label: Label = %ClockLabel
+@onready var prompt_label: Label = %PromptLabel
+@onready var talk_panel: PanelContainer = %TalkPanel
+@onready var talk_name: Label = %TalkName
+@onready var talk_line: Label = %TalkLine
+@onready var talk_options: Label = %TalkOptions
+
+## A little shorter than the server's talking range, so a prompt never shows
+## for an NPC the server would refuse.
+const PROMPT_RANGE := 2.6
+const CLOSING_SECONDS := 3.0
+
+var _prompt_npc: Node3D = null
+var _closing_until := 0.0
 
 
 func _ready() -> void:
@@ -31,8 +47,83 @@ func _process(_delta: float) -> void:
 	if clock:
 		var block := GameData.SCHEDULE.block_at(clock.minute_of_day())
 		clock_label.text = "Day %d  ·  %s  ·  %s" % [clock.day(), clock.time_text(), block.label]
+	_update_talk()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("toggle_npc_info"):
+	if not visible:
+		return
+	if event.is_action_pressed("toggle_npc_info"):
 		NpcBody.show_details = not NpcBody.show_details
+	var talk := _interactions()
+	if talk == null:
+		return
+	if not talk.active.is_empty():
+		# In a conversation: number keys pick an option, E leaves.
+		if event is InputEventKey and event.pressed and not event.echo:
+			var index: int = event.keycode - KEY_1
+			if index >= 0 and index < talk.active.options.size():
+				talk.choose(talk.active.options[index][0])
+				get_viewport().set_input_as_handled()
+				return
+		if event.is_action_pressed("interact"):
+			talk.choose("leave")
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("interact") and _prompt_npc:
+		talk.talk(_prompt_npc.npc_id)
+		get_viewport().set_input_as_handled()
+
+
+func _interactions() -> Node:
+	return get_tree().get_first_node_in_group("npc_interactions")
+
+
+## The prompt for the nearest NPC in front of you, or the conversation panel.
+func _update_talk() -> void:
+	var talk := _interactions()
+	var now := Time.get_ticks_msec() / 1000.0
+	if talk and not talk.active.is_empty():
+		prompt_label.visible = false
+		talk_panel.visible = true
+		talk_name.text = talk.active.name
+		talk_line.text = talk.active.line
+		var lines := PackedStringArray()
+		for i in talk.active.options.size():
+			lines.append("%d   %s" % [i + 1, talk.active.options[i][1]])
+		talk_options.text = "\n".join(lines) + "\n\nNumber keys to choose  ·  E to leave"
+		_closing_until = now + CLOSING_SECONDS
+		return
+	if talk and talk.closing_line != "" and now < _closing_until:
+		talk_line.text = talk.closing_line
+		talk_options.text = ""
+		talk_panel.visible = true
+	else:
+		talk_panel.visible = false
+	_prompt_npc = _nearest_npc()
+	prompt_label.visible = _prompt_npc != null and not talk_panel.visible
+	if _prompt_npc:
+		var npc_name: String = _prompt_npc.def.display_name() if _prompt_npc.def else String(_prompt_npc.npc_id)
+		prompt_label.text = ("%s is asleep" if _prompt_npc.pose == &"sleep" else "[E]  Talk to %s") % npc_name
+
+
+func _nearest_npc() -> Node3D:
+	var me: Node3D = null
+	for player in get_tree().get_nodes_in_group("players"):
+		if player.is_local():
+			me = player
+	if me == null:
+		return null
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, me.get_camera_yaw())
+	var best: Node3D = null
+	var best_distance := PROMPT_RANGE
+	for npc: Node3D in get_tree().get_nodes_in_group("npcs"):
+		if not npc.visible:
+			continue
+		var offset := npc.global_position - me.global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		# Close enough, and roughly where you're looking (or right next to you).
+		if distance < best_distance and (distance < 1.0 or forward.dot(offset / distance) > 0.3):
+			best_distance = distance
+			best = npc
+	return best

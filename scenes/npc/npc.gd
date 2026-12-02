@@ -27,11 +27,19 @@ var sync_yaw := 0.0
 var activity: StringName = &""
 var pose: StringName = &"stand"
 var present := true
+## What the NPC last said, and a counter so a repeated line shows again.
+var say_text := ""
+var say_seq := 0
+
+const SPEECH_SECONDS := 5.0
+var _shown_seq := 0
+var _speech_until := 0.0
 
 var def: NpcDefinition
 
 @onready var model: Node3D = $Model  # the shared humanoid (scenes/characters/humanoid.tscn)
 @onready var label: Label3D = $Label
+@onready var speech: Label3D = $Speech
 
 
 func _ready() -> void:
@@ -50,8 +58,13 @@ func show_state(mind: RefCounted) -> void:
 	sync_position = mind.position
 	sync_yaw = mind.yaw
 	activity = mind.activity
-	pose = mind.pose
+	# While turned towards someone (talking, watching), stand up straight
+	# instead of shooting hoops or sweeping; sitting and lying stay as they are.
+	var attending: bool = mind.focus != null and not mind.is_moving()
+	pose = &"stand" if attending and mind.pose in [&"active", &"work"] else mind.pose
 	present = mind.present
+	say_text = mind.say_text
+	say_seq = mind.say_seq
 
 
 func _process(delta: float) -> void:
@@ -68,6 +81,7 @@ func _process(delta: float) -> void:
 		global_position = global_position.lerp(sync_position, weight)
 	rotation.y = lerp_angle(rotation.y, sync_yaw, weight)
 	_show_pose()
+	_show_speech()
 	label.text = def.display_name() + ("\n" + Brain.label(activity) if show_details else "")
 
 
@@ -77,6 +91,17 @@ func _process(delta: float) -> void:
 func _show_pose() -> void:
 	model.pose = &"" if pose in [&"stand", &"walk"] else pose
 	label.position.y = 0.9 if pose == &"sleep" else 2.05 * def.build
+
+
+## A speech bubble for a few seconds whenever the server makes the NPC say something.
+func _show_speech() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if say_seq != _shown_seq:
+		_shown_seq = say_seq
+		speech.text = say_text
+		_speech_until = now + SPEECH_SECONDS
+	speech.visible = now < _speech_until and say_text != ""
+	speech.position.y = label.position.y + (0.45 if show_details else 0.3)
 
 
 ## Looks come from the roster: officers in navy with a cap, inmates in orange,

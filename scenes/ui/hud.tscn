@@ -52,7 +52,80 @@ offset_bottom = -12.0
 grow_vertical = 0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-text = "WASD move  ·  Shift sprint  ·  Space jump  ·  Mouse look  ·  F3 NPC info  ·  Esc free the mouse"
+text = "WASD move  ·  Shift sprint  ·  Space jump  ·  Mouse look  ·  E talk  ·  F3 NPC info  ·  Esc free the mouse"
+
+[node name="PromptLabel" type="Label" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -150.0
+offset_right = 300.0
+offset_bottom = -120.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.93, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+text = "[E]  Talk to"
+horizontal_alignment = 1
+
+[node name="TalkPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -280.0
+offset_top = -300.0
+offset_right = 280.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="TalkPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Rows" type="VBoxContainer" parent="TalkPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TalkName" type="Label" parent="TalkPanel/Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.93, 0.6, 1)
+theme_override_font_sizes/font_size = 18
+text = "Name"
+
+[node name="TalkLine" type="Label" parent="TalkPanel/Margin/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "..."
+autowrap_mode = 3
+
+[node name="TalkOptions" type="Label" parent="TalkPanel/Margin/Rows"]
+unique_name_in_owner = true
+modulate = Color(0.85, 0.85, 0.8, 1)
+layout_mode = 2
+text = "1   Greet"
 
 [node name="LeaveButton" type="Button" parent="."]
 unique_name_in_owner = true

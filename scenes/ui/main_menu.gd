@@ -8,6 +8,7 @@ signal join_requested(address: String, port: int)
 @onready var name_edit: LineEdit = %NameEdit
 @onready var address_edit: LineEdit = %AddressEdit
 @onready var port_spin: SpinBox = %PortSpin
+@onready var role_option: OptionButton = %RoleOption
 @onready var host_button: Button = %HostButton
 @onready var join_button: Button = %JoinButton
 @onready var quit_button: Button = %QuitButton
@@ -27,6 +28,10 @@ func set_player_name(value: String) -> void:
 	name_edit.text = value
 
 
+func set_role(role: String) -> void:
+	role_option.select(Network.ROLES.find(role))
+
+
 func set_address(address: String, port: int) -> void:
 	address_edit.text = address
 	port_spin.value = port
@@ -44,7 +49,7 @@ func set_busy(busy: bool) -> void:
 
 
 func _on_host_pressed() -> void:
-	Network.player_name = Network.clean_name(name_edit.text)
+	_apply_choices()
 	host_requested.emit(int(port_spin.value))
 
 
@@ -53,5 +58,10 @@ func _on_join_pressed() -> void:
 	if address == "":
 		show_status("Enter the host's address (127.0.0.1 for this computer).", true)
 		return
-	Network.player_name = Network.clean_name(name_edit.text)
+	_apply_choices()
 	join_requested.emit(address, int(port_spin.value))
+
+
+func _apply_choices() -> void:
+	Network.player_name = Network.clean_name(name_edit.text)
+	Network.player_role = Network.ROLES[maxi(0, role_option.selected)]

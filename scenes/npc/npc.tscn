@@ -22,6 +22,12 @@ properties/4/replication_mode = 2
 properties/5/path = NodePath(".:present")
 properties/5/spawn = true
 properties/5/replication_mode = 2
+properties/6/path = NodePath(".:say_text")
+properties/6/spawn = true
+properties/6/replication_mode = 2
+properties/7/path = NodePath(".:say_seq")
+properties/7/spawn = true
+properties/7/replication_mode = 2
 
 [node name="Npc" type="Node3D"]
 script = ExtResource("1_npc")
@@ -35,6 +41,19 @@ billboard = 1
 font_size = 44
 outline_size = 10
 text = "NPC"
+
+[node name="Speech" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+visible = false
+modulate = Color(1, 0.93, 0.6, 1)
+pixel_size = 0.0035
+billboard = 1
+font_size = 40
+outline_size = 12
+vertical_alignment = 2
+width = 420.0
+autowrap_mode = 3
+text = "..."
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 root_path = NodePath("..")

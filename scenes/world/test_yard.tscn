@@ -6,6 +6,8 @@
 
 [ext_resource type="Script" path="res://scripts/npc/npc_director.gd" id="3_director"]
 
+[ext_resource type="Script" path="res://scripts/npc/npc_interactions.gd" id="5_interactions"]
+
 [ext_resource type="NavigationMesh" path="res://scenes/world/test_yard_navmesh.res" id="4_navmesh"]
 
 [sub_resource type="StandardMaterial3D" id="mat_asphalt"]
@@ -1619,6 +1621,14 @@ transform = Transform3D(0.6, 0, -0.8, 0, 1, 0, 0.8, 0, 0.6, -12, 0, 9)
 [node name="Y6" type="Marker3D" parent="Spots/yard_work"]
 transform = Transform3D(-0.1414, 0, 0.9899, 0, 1, 0, -0.9899, 0, -0.1414, 14, 0, -2)
 
+[node name="zone_cellblock" type="Node3D" parent="Spots"]
+
+[node name="Min" type="Marker3D" parent="Spots/zone_cellblock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 0, -25.4)
+
+[node name="Max" type="Marker3D" parent="Spots/zone_cellblock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.4, 0, -14.6)
+
 [node name="Simulation" type="Node" parent="."]
 
 [node name="Clock" type="Node" parent="Simulation"]
@@ -1626,6 +1636,9 @@ script = ExtResource("2_clock")
 
 [node name="NpcDirector" type="Node" parent="Simulation"]
 script = ExtResource("3_director")
+
+[node name="Interactions" type="Node" parent="Simulation"]
+script = ExtResource("5_interactions")
 
 [node name="Npcs" type="Node3D" parent="."]
 

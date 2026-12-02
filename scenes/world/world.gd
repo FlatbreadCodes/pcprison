@@ -14,6 +14,7 @@ const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
 var save_name := "default"
 var fresh_world := false
 var debug_speed := 1.0
+var start_time := ""
 
 @onready var players_root: Node3D = $Players
 @onready var spawn_points: Array[Node] = $SpawnPoints.get_children()
@@ -35,6 +36,8 @@ func _spawn_player(peer_id: int, info: Dictionary) -> void:
 	var player := PLAYER_SCENE.instantiate()
 	player.name = str(peer_id)  # The name tells every peer who owns this character.
 	player.display_name = info.name
+	player.role = info.role
+	player.identity = info.identity
 	player.position = _free_spawn_point()
 	players_root.add_child(player, true)
 

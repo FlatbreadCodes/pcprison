@@ -10,6 +10,14 @@ extends Node
 ##   3. Accepted players are kept in `players` (server only) and announced with
 ##      player_registered. The world listens to that signal and spawns a character.
 ##
+## Player identity (who NPCs remember): there are no player accounts yet, so the
+## server gives each player a *session identity* ("session-<server run>-<n>").
+## It is NOT the network connection id and it is NOT permanent: it lasts while
+## this server keeps running and the player's game stays open (reconnecting from
+## the same running game keeps it, because the game sends the same random
+## session token). Restarting either side gives a new identity. When accounts
+## exist, _identity_for() is the one place to change.
+##
 ## The server (peer id 1) is the authority on all gameplay state. Clients only
 ## send requests and inputs.
 
@@ -24,16 +32,28 @@ signal player_left(peer_id: int)
 
 const GameData := preload("res://scripts/data/game_data.gd")
 
+const ROLES := ["inmate", "officer"]
+
 const DEFAULT_PORT := 7777
 const MAX_CLIENTS := 16
 const SERVER_ID := 1
 
 ## The name this game asks to be called. The server cleans it up before using it.
 var player_name := "Inmate"
+## The role this game asks to play: "inmate" or "officer". (Anyone may pick officer for now.)
+var player_role := "inmate"
 ## True when running a server with no local player.
 var dedicated := false
-## Server only: every registered player, by peer id. Each value is {"name": String}.
+## Server only: every registered player, by peer id.
+## Each value is {"name": String, "role": "inmate"/"officer", "identity": String, "persistent": bool}.
 var players: Dictionary = {}
+
+## Random token this running game sends when joining, so a quick reconnect keeps
+## its session identity. Kept in memory only, never written to disk.
+var _session_token := Marshalls.raw_to_base64(Crypto.new().generate_random_bytes(16))
+## Server only: this server run's id, and session token -> identity.
+var _run_id := ""
+var _identities := {}
 
 var _refuse_reason := ""
 
@@ -64,9 +84,11 @@ func host_game(port: int, as_dedicated := false) -> Error:
 	multiplayer.multiplayer_peer = peer
 	dedicated = as_dedicated
 	players.clear()
+	_identities.clear()
+	_run_id = "%x" % (Time.get_unix_time_from_system() * 1000.0)
 	_refuse_reason = ""
 	if not dedicated:
-		_add_player(SERVER_ID, player_name)
+		_add_player(SERVER_ID, player_name, player_role, _session_token)
 	print("[Network] Server started on port %d%s." % [port, " (dedicated)" if dedicated else ""])
 	return OK
 
@@ -120,12 +142,13 @@ static func clean_name(raw: Variant) -> String:
 # --- Handshake ---------------------------------------------------------------
 
 func _on_connected_to_server() -> void:
-	_register.rpc_id(SERVER_ID, game_version(), GameData.fingerprint(), player_name)
+	_register.rpc_id(SERVER_ID, game_version(), GameData.fingerprint(), player_name, player_role, _session_token)
 
 
-## Client -> server: "here is my version, my starting-data fingerprint, and the name I'd like".
+## Client -> server: "here is my version, my starting-data fingerprint, the name
+## and role I'd like, and my session token".
 @rpc("any_peer", "call_remote", "reliable")
-func _register(version: Variant, data_fingerprint: Variant, requested_name: Variant) -> void:
+func _register(version: Variant, data_fingerprint: Variant, requested_name: Variant, requested_role: Variant, token: Variant) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -137,7 +160,7 @@ func _register(version: Variant, data_fingerprint: Variant, requested_name: Vari
 	if data_fingerprint != GameData.fingerprint():
 		_refuse(id, "Game data mismatch: your prison population or schedule differs from the server's.")
 		return
-	_add_player(id, requested_name)
+	_add_player(id, requested_name, requested_role, token)
 	_accepted.rpc_id(id)
 
 
@@ -164,11 +187,31 @@ func _refuse(id: int, reason: String) -> void:
 		peer.disconnect_peer(id)
 
 
-func _add_player(id: int, requested_name: Variant) -> void:
-	var info := {"name": clean_name(requested_name)}
+func _add_player(id: int, requested_name: Variant, requested_role: Variant, token: Variant) -> void:
+	var role: String = requested_role if requested_role in ROLES else "inmate"
+	var info := {"name": clean_name(requested_name), "role": role, "identity": _identity_for(token), "persistent": false}
 	players[id] = info
-	print("[Network] Player %d registered as '%s'." % [id, info.name])
+	print("[Network] Player %d registered as '%s' (%s, identity %s)." % [id, info.name, role, info.identity])
 	player_registered.emit(id, info)
+
+
+## Server: the identity for a session token. Temporary (see the top of this file).
+func _identity_for(token: Variant) -> String:
+	var key := str(token) if typeof(token) == TYPE_STRING and str(token).length() >= 16 else ""
+	if key != "" and _identities.has(key):
+		return _identities[key]
+	var identity := "session-%s-%d" % [_run_id, _identities.size() + 1]
+	if key != "":
+		_identities[key] = identity
+	return identity
+
+
+## Server: the peer id of a connected player with this identity, or 0.
+func peer_for_identity(identity: String) -> int:
+	for id in players:
+		if players[id].identity == identity:
+			return id
+	return 0
 
 
 # --- Disconnections ----------------------------------------------------------
