@@ -25,6 +25,9 @@ static func inmate_reaction(def: NpcDefinition, attitude: float, familiar: bool,
 		return Reaction.IGNORE
 	var r := Brain.roll(def.id, day, minute, "react")
 	if player_role == "officer":
+		# An officer they resent (discipline they thought unfair, a grudge) gets watched.
+		if attitude <= HOSTILE and def.trait01(&"fear") < 0.7:
+			return Reaction.WATCH
 		# Inmates mostly keep their heads down around officers.
 		if def.trait01(&"aggression") > 0.75 and r < 0.5:
 			return Reaction.WATCH
@@ -345,3 +348,27 @@ static func defy_line(def: NpcDefinition) -> String:
 
 static func already_doing(def: NpcDefinition) -> String:
 	return "I'm going, I'm going." if def.trait01(&"fear") > 0.5 else "What's it look like I'm doing?"
+
+
+# --- Discipline (Milestone 5) ---------------------------------------------------
+
+## What an inmate says when an officer warns or writes them up. `response` is
+## "accepted" (they think it's fair), "disputed" or "hostile".
+static func discipline_reply(def: NpcDefinition, kind: String, response: String) -> String:
+	var writeup := kind == "writeup"
+	match response:
+		"accepted":
+			if def.trait01(&"fear") > 0.6:
+				return "Okay, okay. It won't happen again." if not writeup else "Yes, officer. I understand."
+			match temperament(def):
+				"warm":
+					return "Fair enough, boss. My bad." if not writeup else "Yeah... I had that coming."
+				"tough":
+					return "*shrugs* Heard you." if not writeup else "Write it up then. Whatever."
+			return "Alright, alright." if not writeup else "Fine. I get it."
+		"hostile":
+			return "You'll regret this, %s." if writeup else "Watch yourself, %s."
+	# disputed
+	if def.trait01(&"intelligence") > 0.6:
+		return "That's not how it went and you know it." if writeup else "I wasn't doing anything wrong."
+	return "This is garbage, boss!" if writeup else "Come on, I didn't do nothing!"

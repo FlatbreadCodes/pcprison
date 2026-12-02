@@ -93,14 +93,14 @@ func _process(delta: float) -> void:
 			var kinds: Array = director.suspicious_behaviour(inmate)
 			if not kinds.is_empty() and _officer_sees(officer, inmate.global_position, space):
 				for kind: String in kinds:
-					observe(officer, kind, [inmate.display_name], director.place_name(inmate.global_position))
+					observe(officer, kind, [inmate.display_name], director.place_name(inmate.global_position), [inmate.identity])
 		for pair: Array in _rivals:
 			var a = pair[0]
 			var b = pair[1]
 			if a.present and b.present and a.activity != &"sleep" and b.activity != &"sleep" \
 					and a.position.distance_to(b.position) <= TENSION_RANGE \
 					and _officer_sees(officer, a.position, space):
-				observe(officer, "tension", [a.def.display_name(), b.def.display_name()], director.place_name(a.position))
+				observe(officer, "tension", [a.def.display_name(), b.def.display_name()], director.place_name(a.position), ["npc:" + String(a.id), "npc:" + String(b.id)])
 
 
 ## Pairs of inmates who dislike each other enough to start something. Only
@@ -134,8 +134,9 @@ func _officer_sees(officer: Node3D, target: Vector3, space: PhysicsDirectSpaceSt
 
 
 ## Server: an officer player saw something. The same thing seen again soon is
-## not a new observation.
-func observe(officer: Node3D, type: String, involved: Array, place: String) -> void:
+## not a new observation. `keys` names the inmates involved for the discipline
+## system ("npc:<id>" for NPCs, the identity for players), in `involved`'s order.
+func observe(officer: Node3D, type: String, involved: Array, place: String, keys: Array = []) -> void:
 	if not multiplayer.is_server() or officer.role != "officer":
 		return
 	var now := int(clock.total_minutes)
@@ -145,7 +146,7 @@ func observe(officer: Node3D, type: String, involved: Array, place: String) -> v
 		if o.type == type and o.involved == involved:
 			return
 	var label := "%s: %s" % [TYPES.get(type, type), ", ".join(involved)]
-	list.append({"id": _next_observation, "type": type, "label": label, "involved": involved, "place": place, "minute": now, "time": _time_text(now)})
+	list.append({"id": _next_observation, "type": type, "label": label, "involved": involved, "keys": keys, "place": place, "minute": now, "time": _time_text(now)})
 	_next_observation += 1
 	while list.size() > MAX_OBSERVATIONS:
 		list.pop_front()
@@ -157,20 +158,71 @@ func observe(officer: Node3D, type: String, involved: Array, place: String) -> v
 
 # --- Server: reports -----------------------------------------------------------
 
-## An NPC officer's call-out, filed as a report under their name.
-func file_npc_report(officer_name: String, type: String, involved: Array, place: String) -> void:
-	_add_report(type, involved, place, officer_name)
+## An NPC officer's call-out, filed as a report under their name. Returns the report.
+func file_npc_report(officer_name: String, type: String, involved: Array, place: String, keys: Array = []) -> Dictionary:
+	return _add_report(type, involved, place, officer_name, keys)
 
 
-func _add_report(type: String, involved: Array, place: String, by: String) -> Dictionary:
+## Server: an existing report for the same incident (same type and people, recent), or {}.
+func matching(type: String, involved: Array) -> Dictionary:
 	var now := int(clock.total_minutes)
+	for i in range(_reports.size() - 1, -1, -1):
+		var report: Dictionary = _reports[i]
+		if report.type == type and report.involved == involved and now - int(report.minute) < SAME_INCIDENT_MINUTES:
+			return report
+	return {}
+
+
+func report_by_id(id: int) -> Dictionary:
+	for report: Dictionary in _reports:
+		if int(report.id) == id:
+			return report
+	return {}
+
+
+## Recent reports naming an inmate (by key), newest first.
+func reports_about(key: String, within_minutes: int) -> Array:
+	var now := int(clock.total_minutes)
+	var found: Array = []
+	for i in range(_reports.size() - 1, -1, -1):
+		var report: Dictionary = _reports[i]
+		if now - int(report.minute) > within_minutes:
+			break
+		if key in report.get("keys", []):
+			found.append(report)
+	return found
+
+
+## An officer's own unfiled observations naming an inmate (by key).
+func observations_about(officer: Node3D, key: String) -> Array:
+	var now := int(clock.total_minutes)
+	return _observations.get(officer.identity, []).filter(func(o: Dictionary) -> bool:
+		return not o.get("filed", false) and key in o.get("keys", []) and now - int(o.minute) < OBSERVATION_MINUTES)
+
+
+## Server: files one of an officer's observations (as R does) and returns the report, or {}.
+func file_observation(officer: Node3D, observation_id: int) -> Dictionary:
+	var list: Array = _observations.get(officer.identity, [])
+	for o: Dictionary in list:
+		if int(o.id) == observation_id and not o.get("filed", false):
+			o.filed = true
+			_push_observations(int(str(officer.name)), list)
+			return _add_report(o.type, o.involved, o.place, officer.display_name, o.get("keys", []), int(o.minute))
+	return {}
+
+
+## `at` is when it happened (an observation's time), if not now.
+func _add_report(type: String, involved: Array, place: String, by: String, keys: Array = [], at := -1) -> Dictionary:
+	var now := int(clock.total_minutes) if at < 0 else at
 	for report: Dictionary in _reports:
 		if report.type == type and report.involved == involved and now - int(report.minute) < SAME_INCIDENT_MINUTES:
+			if report.get("keys", []).is_empty() and not keys.is_empty():
+				report.keys = keys
 			if by not in report.by:
 				report.by.append(by)  # a second officer: a witness, not a duplicate
 				_announce("Report #%d: %s added as a witness." % [report.id, by])
 			return report
-	var report := {"id": _next_report, "type": type, "label": TYPES.get(type, type), "involved": involved, "place": place,
+	var report := {"id": _next_report, "type": type, "label": TYPES.get(type, type), "involved": involved, "keys": keys, "place": place,
 			"minute": now, "time": _time_text(now), "by": [by], "status": "open"}
 	_next_report += 1
 	_reports.append(report)
@@ -216,9 +268,7 @@ func _request_file(observation_id: Variant) -> void:
 	for o: Dictionary in list:
 		if o.id == observation_id and not o.get("filed", false):
 			# Kept (hidden) so the same thing still in view isn't observed again straight away.
-			o.filed = true
-			_push_observations(peer, list)
-			_add_report(o.type, o.involved, o.place, officer.display_name)
+			file_observation(officer, observation_id)
 			return
 	get_node("../OfficerDuties").notice(peer, "That observation can't be reported (too old, or not yours).")
 

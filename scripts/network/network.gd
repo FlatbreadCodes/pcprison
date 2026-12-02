@@ -10,14 +10,16 @@ extends Node
 ##   3. Accepted players are kept in `players` (server only) and announced with
 ##      player_registered. The world listens to that signal and spawns a character.
 ##
-## Player identity (who NPCs remember): there are no player accounts yet, so the
-## server gives each player a *session identity* ("session-<server run>-<n>").
-## It is NOT the network connection id and it is NOT permanent: it lasts while
-## this server keeps running and the player's game stays open (reconnecting from
-## the same running game keeps it, because the game sends the same random
-## session token). Restarting either side gives a new identity. When accounts
-## exist, _identity_for() is the one place to change.
-##
+## Player identity (who NPCs remember, and whose disciplinary record is whose):
+## there are no accounts yet, so each copy of the game keeps a random *player
+## key* in user://profiles/<profile>.key and sends it when joining. The server
+## turns it into an identity ("player-<hash>"), so the same game gets the same
+## identity on every server and after restarts. The key itself is never stored
+## or shown by the server. Two games sharing one key (two windows on one PC
+## with the same profile) can't both use it: the second gets a session-only
+## identity. Use --player=NAME to give each window its own profile.
+## When accounts exist, _identity_for() is the one place to change.
+
 ## The server (peer id 1) is the authority on all gameplay state. Clients only
 ## send requests and inputs.
 
@@ -47,15 +49,16 @@ var player_role := "inmate"
 ## True when running a server with no local player.
 var dedicated := false
 ## Server only: every registered player, by peer id.
-## Each value is {"name": String, "role": "inmate"/"officer", "identity": String, "persistent": bool}.
+## Each value is {"name": String, "role": "inmate"/"officer", "identity": String,
+## "persistent": bool (false for a session-only identity)}.
 var players: Dictionary = {}
 
-## Random token this running game sends when joining, so a quick reconnect keeps
-## its session identity. Kept in memory only, never written to disk.
-var _session_token := Marshalls.raw_to_base64(Crypto.new().generate_random_bytes(16))
-## Server only: this server run's id, and session token -> identity.
+## Which local player profile this game uses (--player=NAME). Each has its own key file.
+var player_profile := "player"
+var _player_key := ""
+## Server only: this server run's id, and how many session-only identities it handed out.
 var _run_id := ""
-var _identities := {}
+var _session_count := 0
 
 var _refuse_reason := ""
 
@@ -86,11 +89,11 @@ func host_game(port: int, as_dedicated := false) -> Error:
 	multiplayer.multiplayer_peer = peer
 	dedicated = as_dedicated
 	players.clear()
-	_identities.clear()
+	_session_count = 0
 	_run_id = "%x" % (Time.get_unix_time_from_system() * 1000.0)
 	_refuse_reason = ""
 	if not dedicated:
-		_add_player(SERVER_ID, player_name, player_role, _session_token)
+		_add_player(SERVER_ID, player_name, player_role, player_key())
 	print("[Network] Server started on port %d%s." % [port, " (dedicated)" if dedicated else ""])
 	return OK
 
@@ -144,7 +147,7 @@ static func clean_name(raw: Variant) -> String:
 # --- Handshake ---------------------------------------------------------------
 
 func _on_connected_to_server() -> void:
-	_register.rpc_id(SERVER_ID, game_version(), GameData.fingerprint(), player_name, player_role, _session_token)
+	_register.rpc_id(SERVER_ID, game_version(), GameData.fingerprint(), player_name, player_role, player_key())
 
 
 ## Client -> server: "here is my version, my starting-data fingerprint, the name
@@ -191,21 +194,40 @@ func _refuse(id: int, reason: String) -> void:
 
 func _add_player(id: int, requested_name: Variant, requested_role: Variant, token: Variant) -> void:
 	var role: String = requested_role if requested_role in ROLES else "inmate"
-	var info := {"name": clean_name(requested_name), "role": role, "identity": _identity_for(token), "persistent": false}
+	var identity := _identity_for(token)
+	var info := {"name": clean_name(requested_name), "role": role, "identity": identity, "persistent": identity.begins_with("player-")}
 	players[id] = info
 	print("[Network] Player %d registered as '%s' (%s, identity %s)." % [id, info.name, role, info.identity])
 	player_registered.emit(id, info)
 
 
-## Server: the identity for a session token. Temporary (see the top of this file).
+## Server: the identity for a player key. The same key always gives the same
+## identity, unless a connected player is already using it.
 func _identity_for(token: Variant) -> String:
-	var key := str(token) if typeof(token) == TYPE_STRING and str(token).length() >= 16 else ""
-	if key != "" and _identities.has(key):
-		return _identities[key]
-	var identity := "session-%s-%d" % [_run_id, _identities.size() + 1]
-	if key != "":
-		_identities[key] = identity
-	return identity
+	var key := str(token) if typeof(token) == TYPE_STRING else ""
+	if key.length() >= 16 and key.length() <= 128:
+		var identity := "player-" + key.sha256_text().left(16)
+		if peer_for_identity(identity) == 0:
+			return identity
+		print("[Network] That player key is already in use: giving a session-only identity.")
+	_session_count += 1
+	return "session-%s-%d" % [_run_id, _session_count]
+
+
+## This game's player key, made the first time it's needed and kept on disk.
+func player_key() -> String:
+	if _player_key != "":
+		return _player_key
+	var path := "user://profiles/%s.key" % player_profile
+	if FileAccess.file_exists(path):
+		_player_key = FileAccess.get_file_as_string(path).strip_edges()
+	if _player_key.length() < 16:
+		_player_key = Marshalls.raw_to_base64(Crypto.new().generate_random_bytes(24))
+		DirAccess.make_dir_recursive_absolute("user://profiles")
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if file:
+			file.store_string(_player_key)
+	return _player_key
 
 
 ## Server: the peer id of a connected player with this identity, or 0.

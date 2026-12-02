@@ -228,18 +228,18 @@ func _run_count(officer: Node3D) -> void:
 	for mind in director.minds:
 		if mind.def.is_officer():
 			continue
-		entries.append(_count_entry(mind.def.display_name(), "npc", String(mind.def.cell), mind.def.bunk, mind.position, expect))
+		entries.append(_count_entry(mind.def.display_name(), "npc:" + String(mind.id), String(mind.def.cell), mind.def.bunk, mind.position, expect))
 	for player in players_root.get_children():
 		if player.role != "inmate":
 			continue
 		var cell: Dictionary = _cells.get(player.identity, {})
-		entries.append(_count_entry(player.display_name, "player", cell.get("cell", ""), cell.get("bunk", 0), player.global_position, expect))
+		entries.append(_count_entry(player.display_name, player.identity, cell.get("cell", ""), cell.get("bunk", 0), player.global_position, expect))
 	var present := entries.filter(func(e: Dictionary) -> bool: return e.ok).size()
 	var missing: Array = entries.filter(func(e: Dictionary) -> bool: return not e.ok)
 	var result := {"time": _time_text(), "by": officer.display_name, "kind": block.label if expect == "door" else ("Cell count" if expect == "cell" else "Headcount"),
 			"present": present, "total": entries.size(),
 			"missing": missing.map(func(e: Dictionary) -> String: return "%s (%s)" % [e.name, e.where]),
-			"players": entries.filter(func(e: Dictionary) -> bool: return e.kind == "player").map(func(e: Dictionary) -> String: return "%s: %s" % [e.name, e.where])}
+			"players": entries.filter(func(e: Dictionary) -> bool: return not e.key.begins_with("npc:")).map(func(e: Dictionary) -> String: return "%s: %s" % [e.name, e.where])}
 	_counts.append(result)
 	while _counts.size() > MAX_COUNTS:
 		_counts.pop_front()
@@ -255,12 +255,12 @@ func _run_count(officer: Node3D) -> void:
 			duty.result = "%d/%d" % [present, entries.size()]
 	for e: Dictionary in missing:
 		if expect != "anywhere":
-			reports.observe(officer, "missing_at_count", [e.name], e.where)
+			reports.observe(officer, "missing_at_count", [e.name], e.where, [e.key])
 	_tell_officers(summary)
 	_push_all()
 
 
-func _count_entry(who: String, kind: String, cell: String, bunk: int, pos: Vector3, expect: String) -> Dictionary:
+func _count_entry(who: String, key: String, cell: String, bunk: int, pos: Vector3, expect: String) -> Dictionary:
 	var where: String = director.place_name(pos)
 	var ok := true
 	match expect:
@@ -270,7 +270,7 @@ func _count_entry(who: String, kind: String, cell: String, bunk: int, pos: Vecto
 			ok = cell == "" and director.in_cell_block(pos) or cell != "" and director.in_cell(cell, pos)
 	if cell == "":
 		where += " (no cell assigned)"
-	return {"name": who, "kind": kind, "where": where, "ok": ok}
+	return {"name": who, "key": key, "where": where, "ok": ok}
 
 
 # --- Inmate players' cells (session only) ---------------------------------------

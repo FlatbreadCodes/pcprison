@@ -3,7 +3,8 @@
 A modern-day, third-person multiplayer prison sandbox, built in **Godot 4.5** (GDScript, Compatibility renderer).
 
 - **Milestone 1:** the multiplayer foundation. Host or join a session and see the other players move around a small corner of the prison: the yard and one cell block.
-- **Milestone 4 (this): playable officer duties.** Officer players work a shift with a shared duty board: inmate counts run from the officer station, a patrol of five checkpoints, welfare checks, verbal instructions to inmates, and incident reports that the server stores and every officer can review.
+- **Milestone 5 (this): inmate discipline and consequences.** Officers give verbal warnings and formal write-ups, always for a real incident, checked by the server. Every inmate (NPC or player) has a saved disciplinary record; NPCs react by personality and remember it; repeat offenders are flagged. Player identities now persist across restarts.
+- **Milestone 4: playable officer duties.** Officer players work a shift with a shared duty board: inmate counts run from the officer station, a patrol of five checkpoints, welfare checks, verbal instructions to inmates, and incident reports that the server stores and every officer can review.
 - **Milestone 3 polish:** NPCs see with line of sight and a field of view, track awareness states per player, remember encounters in ways that shape later reactions, talk less repetitively, and politely leave when they're due elsewhere. The cell block entrance has a sliding door that shuts for lock-in.
 - **Milestone 3: NPC awareness and interactions.** NPCs notice nearby players and react in character, officers call out suspicious behaviour, and players can talk to NPCs (E), with results remembered on the server.
 - **Milestone 2, first slice:** a living population. 10 inmates (two gangs and three independents) and 3 correctional officers follow the prison's daily schedule on a shared clock that runs at 3x. The server runs them and saves them.
@@ -28,7 +29,7 @@ godot --headless --path . -- --server      # dedicated server, no player
 **Two PCs on the same network:** host on one PC, then join from the other using the host's local IP address (for example `192.168.1.20`). Allow Godot through the host's firewall on **UDP port 7777**. Playing over the internet needs port forwarding on the host's router (or a hosted server later).
 
 ## Controls
-WASD or the arrow keys move · Shift sprint · Space jump · mouse look · **E** talk to the NPC in front of you (number keys pick an answer, E again leaves) · **F3** shows or hides what each NPC is doing · Esc frees the mouse (click to capture it again) · **Officers:** **C** run an inmate count (at the officer station desk) · **R** file an incident report from what you observed (number keys pick one) · **L** recent reports · **Leave session** (top right) appears while the mouse is free.
+WASD or the arrow keys move · Shift sprint · Space jump · mouse look · **E** talk to the NPC in front of you (number keys pick an answer, E again leaves) · **F3** shows or hides what each NPC is doing · Esc frees the mouse (click to capture it again) · **Officers:** **C** run an inmate count (at the officer station desk) · **R** file an incident report from what you observed (number keys pick one) · **L** recent reports · **V** discipline the inmate in front of you (warning, write-up, their record) · **Inmates:** **H** your disciplinary record (**A** acknowledges it) · **Leave session** (top right) appears while the mouse is free.
 
 ## Launch options
 Put them after `--` on the command line, or in **Debug > Customize Run Instances** in the editor.
@@ -42,6 +43,7 @@ Put them after `--` on the command line, or in **Debug > Customize Run Instances
 | `--timescale=N` | **Testing only:** prison time runs N times faster (e.g. 60 = a prison hour per real minute) |
 | `--start=HH:MM` | **Testing only:** a *fresh* world starts at this prison time on Day 1 (e.g. `--start=17:30` for recreation, `--start=22:10` for lock-in) |
 | `--role=officer` | Play as a correctional officer (default `inmate`; also in the menu) |
+| `--player=NAME` | Which local player profile to use (default `player`). Each profile is a separate identity: give each window on one PC its own when testing |
 
 ## How it's organised
 ```
@@ -51,6 +53,7 @@ scenes/main/                  Main scene: menu, HUD, and the Level node with its
 scenes/ui/                    main menu and in-game HUD (duty panel, notices, report panels)
 scripts/officer/officer_duties.gd    shifts, the shared duty board, counts, patrol, welfare checks, inmate players' cells
 scripts/officer/incident_reports.gd  what officer players observe, filed reports, the report log
+scripts/officer/discipline.gd        warnings, write-ups, every inmate's disciplinary record, reviews
 scenes/world/                 the test prison (CSG block-out) and player spawning
 scenes/player/                player character, input syncing, third-person camera
                               (the model itself is scenes/characters/: shared with NPCs)
@@ -101,11 +104,9 @@ Each has 8 personality traits (loyalty, ambition, fear, respect, intelligence, a
 **Bodies only when needed:** with nobody connected, a dedicated server keeps simulating the NPCs' minds (cheap) but spawns no bodies and sends nothing.
 
 ## NPC awareness and interactions (Milestone 3)
-**Player identity (temporary).** There are no player accounts yet, so the server gives each player a *session identity* (`session-<server run>-<n>`). It is not the network connection id, and it is not permanent:
-- It survives a quick reconnect from the same running game, which sends the same random token.
-- Restarting either the game or the server gives a new identity.
-
-NPC memories and relationships with players are saved, but after a restart the NPCs won't recognise the same person. When accounts exist, `Network._identity_for()` is the one place to change.
+**Player identity (since Milestone 5).** There are no accounts yet. Each copy of the game keeps a random *player key* in `user://profiles/<profile>.key` (made the first time) and sends it when joining. The server turns it into an identity (`player-<hash>`) and never stores or shows the key. So the same game is the same person on any server and after restarts: NPC memories, relationships and disciplinary records follow them.
+- Two windows on one PC share a profile unless given different `--player=NAME`s. If a key is already in use on the server, the second player gets a session-only identity (`session-…`, as before Milestone 5) and the server says so in its console.
+- Anyone who copies a key file can be that player. Real accounts will replace this; `Network._identity_for()` is the one place to change.
 
 **Roles.** Pick Inmate or Correctional officer in the menu (or `--role=officer`). The server checks the value. Officer players wear the navy uniform and cap. Anyone can pick officer for now.
 
@@ -181,6 +182,64 @@ Asleep NPCs notice nothing. Walking past is never recorded as a memory.
 - the option was actually offered
 - they aren't sending too fast.
 
+## Discipline (Milestone 5)
+The server decides everything. Clients only ask ("warn this inmate for incident r3"); the server checks every part.
+
+**Always for a reason.** Every warning and write-up points at a real incident: an incident report on file that names that inmate, or one of the acting officer's own observations of them (filed as a report on the spot). Incidents only ever come from what the server saw (Milestone 4), so an officer can't make one up, and can't use someone else's incident against an inmate who wasn't in it.
+
+**Verbal warnings** (V near an inmate, pick the incident, then *Verbal warning*):
+- The officer must be within 3.5 m of the inmate, and the incident must be less than an hour old (prison time).
+- Recorded with the officer, inmate, reason, place and prison time. It isn't a write-up.
+- NPC officers' call-outs (Milestone 3) now count as verbal warnings on a player's record.
+
+**Formal write-ups** (the same panel, *Write-up: <category>*), with four categories:
+
+| Category | Fits |
+|---|---|
+| Staff area violation | in a staff area |
+| Out of bounds | in a staff area, out after lock-in, missing at a count |
+| Disorderly conduct | running on the block, squaring up, refusing an instruction |
+| Disobeying an order | refusing an instruction, out after lock-in |
+
+- Up to a day after the incident. The category must fit the incident.
+- *Minor* incidents (running, missing at a count, squaring up) can only be written up as a repeat: the inmate was already warned or written up for the same kind of thing in an earlier incident in the last 3 days. A later incident never makes an earlier one worse.
+
+**No double punishment.** Per incident and inmate: at most one warning and one write-up (a write-up may follow a warning), whoever gives them, however many times the request is sent, even after a restart.
+
+**Records.** Each inmate has a record (NPCs by id, players by identity) with every warning, write-up and review: the type, category, reason, place, issuing officer, prison date and time, and whether it was acknowledged.
+- **Officers:** V on an inmate shows their summary, flags ("RECORD UNDER REVIEW", "Repeat offender: 2 write-ups in the last 7 days", "Running on the block: 2 separate incidents in 3 days") and their latest entries. Every officer with that panel open sees changes at once.
+- **Inmate players:** a notice for every warning and write-up (with the reason), a line on the HUD ("Record: 1 warning, 1 write-up · 2 to acknowledge (H)"), and **H** for the full record. **A** acknowledges it. That is the only thing an inmate can change, and only on their own record.
+- NPCs "acknowledge" by accepting it.
+
+**Consequences** (nothing automatic happens to a player):
+- **NPC inmates** decide whether it was fair from their personality (fearful and reliable accept more, aggressive less), how they feel about that officer, any grudge, and how often that officer has disciplined them. They accept it, dispute it, or turn hostile, say so, and remember it (`disciplined`). Relationship with that officer: warning −1/−3/−5 affinity (accepted/disputed/hostile), write-up −3/−6/−10. A hostile reaction to a write-up, or to repeated discipline, becomes a grudge. All of this feeds the existing systems: they obey that officer's instructions less, tell them less, and watch an officer they resent.
+- **Staff:** a write-up lowers every NPC officer's opinion of the inmate a little, and NPC officers treat a recent write-up as a sign of a repeat offender ("You again").
+- **Review:** 3 write-ups in 7 prison days flag the record for review. All officers and the inmate are told, and it shows on the record. Nothing else happens yet.
+
+## Testing Milestone 5
+One dedicated server and three windows, each with its own profile:
+```
+godot --headless --path . -- --server --world=m5 --fresh --timescale=12 --start=06:10
+godot --path . -- --join=127.0.0.1 --name=Morgan --role=officer --player=morgan
+godot --path . -- --join=127.0.0.1 --name=Reyes --role=officer --player=reyes
+godot --path . -- --join=127.0.0.1 --name=Dex --player=dex
+```
+1. **A warning.** Dex stays in the yard; Morgan runs the morning count (C at the desk): Dex is missing. Morgan walks up to Dex and presses **V**: the incident list shows "Missing at count · seen by you · Minor: warning only". Press 1, then 1 (Verbal warning). Dex gets a notice; Reyes gets one too.
+2. **A write-up.** Dex walks to the staff door; Sgt. Morrow calls him out (a warning on his record). Reyes walks up, V, picks the incident, then *Write-up: Staff area violation*. Dex: "WRITE-UP from Reyes…".
+3. **Refusals.** Pick the same incident again: "Already written up". Step 4 m away: "Get closer". As Dex, press V: nothing (the server refuses inmates).
+4. **The record.** Dex presses **H**: both entries, marked NEW. **A** acknowledges them. Morgan's V panel on Dex shows the same history and "acknowledged".
+5. **NPCs.** Start with `--start=11:26` and run the 11:30 count early (C at about 11:31): several inmates are missing. Warn a few (V near each). Fearful ones accept ("Okay, okay. It won't happen again."), others dispute. Tell an aggressive inmate to move along at lunch until one refuses ("Make me."), then write them up: they may turn hostile and hold a grudge. F3 and later conversations show the change.
+6. **Repeat rule.** Sprint through the day room in front of an officer twice, more than 30 prison minutes apart: the first is warning-only, the second can be written up.
+7. **Review.** At lock-in (`--start=22:20 --timescale=30`), stay out in the yard next to an officer, who writes up each new incident (every 30 prison minutes). The third flags the record for review.
+8. **Restart.** Close the server and start it again without `--fresh`; rejoin with the same `--player` names. The records, the review flag, NPC memories and relationships, reports, duties and the clock are all as they were.
+
+## Known limits (Milestone 5)
+- **Player identity is a key file.** Copy it and you're that player; delete it and you're someone new with a clean record. Accounts will fix this.
+- **One long violation can become several incidents.** Staying out after lock-in for an hour is two or three incidents (a new one every 30 prison minutes), so it can be written up two or three times. Each one needs the officer to have seen it again.
+- **Reviews only inform.** No hearings, appeals, solitary or loss of privileges yet (out of scope for this milestone).
+- **NPC officers only warn** (their call-outs). They don't give write-ups, and NPC inmates are only disciplined by officer players.
+- **Fairness is a quick personality roll, not a judgement of the facts:** every incident is real, so "unfair" means the inmate *feels* it was unfair.
+
 ## Officer duties (Milestone 4)
 Everything here is decided by the server. Clients only ask ("run a count", "file observation 3"), and the server checks the role, where the player is and the time.
 
@@ -232,7 +291,7 @@ With `--timescale=12` a prison minute takes under 2 real seconds; the morning co
 ## Saving
 - The server saves its world to `user://saves/<world>.json`. On Windows that's `%APPDATA%\Godot\app_userdata\The Yard\saves\`.
 - It saves every 2 real minutes, when the session ends, and when the window is closed.
-- What's saved: the clock, every NPC's state (activity, position, reputation, memories), relationship changes, the current shift's duty board, the last 10 counts and the last 100 incident reports.
+- What's saved: the clock, every NPC's state (activity, position, reputation, memories), relationship changes, the current shift's duty board, the last 10 counts, the last 100 incident reports and every inmate's disciplinary record (up to 60 entries each).
 - When the server isn't running, the clock is paused. On restart it continues from the save (`--fresh` starts over).
 - A dedicated server keeps the prison running while nobody is connected.
 
@@ -268,7 +327,7 @@ With `--timescale=12` a prison minute takes under 2 real seconds; the morning co
    - Then, as an officer player, ask him "Anything to report?". He lists those incidents.
 5. **Remembering and saving.** After talking, click Leave (the server saves) and host the same world again (`--world=NAME`).
    - Open `saves/<world>.json`: NPC memories show `met`, `respected`, `disrespected` or `incident_…` with the player's name, and `relationships` has `npc|session-…` entries.
-   - Restarting gives players new session identities, so NPCs don't recognise them again (see above).
+   - Since Milestone 5, players keep their identity across restarts (see above), so NPCs recognise them again.
 6. **Schedules still run.** With players standing around, the day carries on as before. Speed it up with `--timescale=240` to watch a whole day in 6 minutes.
 
 ## Testing Milestone 3 polish
@@ -282,7 +341,7 @@ With `--timescale=12` a prison minute takes under 2 real seconds; the morning co
 8. **Save and restart.** Leave and host the same world again. Memories (with counts and any grudge) and relationships are restored.
 
 ## Known limits (Milestone 3)
-- **Identity is session-only** until accounts exist (see above). Anyone can pick the officer role.
+- **Identity was session-only** until Milestone 5 (see above). Anyone can pick the officer role.
 - **Sight is one ray** from the eyes to the chest. A player half behind a corner may count as hidden, and thin cell bars occasionally block it (in testing, a player outside cell C1 was seen from 8 of 9 corridor spots).
 - **Sound is simple:** it isn't blocked by walls, but sight still needs a clear line, so NPCs never notice through walls.
 - **NPCs walk through a shut door** if one ever has to (normally nobody does, because it only shuts when everyone is in). They don't collide with players either.

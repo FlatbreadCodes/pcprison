@@ -29,7 +29,9 @@ var role_text := ""
 @onready var report_body: Label = %ReportBody
 
 const CONTROLS := "WASD move  ·  Shift sprint  ·  Space jump  ·  Mouse look  ·  E talk  ·  F3 NPC info  ·  Esc free the mouse"
-const OFFICER_CONTROLS := "WASD move  ·  Shift sprint  ·  Mouse look  ·  E talk / door  ·  C run count (at the desk)  ·  R report  ·  L report log  ·  F3 NPC info  ·  Esc mouse"
+const OFFICER_CONTROLS := "WASD move  ·  Mouse look  ·  E talk / door  ·  C count (at the desk)  ·  R report  ·  L report log  ·  V discipline  ·  F3 NPC info  ·  Esc mouse"
+const INMATE_CONTROLS := "WASD move  ·  Shift sprint  ·  Space jump  ·  Mouse look  ·  E talk  ·  H my record  ·  F3 NPC info  ·  Esc free the mouse"
+const DISCIPLINE_RANGE := 3.0
 const COUNT_PROMPT_RANGE := 2.6
 
 ## A little shorter than the server's talking range, so a prompt never shows
@@ -43,6 +45,9 @@ var _closing_until := 0.0
 ## "" (closed), "file" (choose an observation to report) or "log" (recent reports).
 var _report_mode := ""
 var _log_asked := 0.0
+## Discipline panel: which incident is picked (-1 = choosing one).
+var _disc_sel := -1
+var _disc_target := {}
 
 
 func _ready() -> void:
@@ -71,7 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("toggle_npc_info"):
 		NpcBody.show_details = not NpcBody.show_details
-	if _officer_input(event):
+	if _officer_input(event) or _inmate_input(event):
 		get_viewport().set_input_as_handled()
 		return
 	var talk := _interactions()
@@ -201,6 +206,35 @@ func _officer_input(event: InputEvent) -> bool:
 	var duties := _duties()
 	if reports == null or duties == null:
 		return false
+	var disc := _discipline()
+	if _report_mode == "disc" and disc:
+		if event.is_action_pressed("discipline") or event.keycode == KEY_ESCAPE:
+			_close_report_mode()
+			return true
+		if event.keycode == KEY_BACKSPACE and _disc_sel >= 0:
+			_disc_sel = -1
+			return true
+		var pick: int = event.keycode - KEY_1
+		var incidents: Array = disc.panel.get("incidents", [])
+		if _disc_sel < 0 and pick >= 0 and pick < incidents.size():
+			_disc_sel = pick
+			return true
+		if _disc_sel >= 0 and _disc_sel < incidents.size():
+			var actions := _disc_actions(incidents[_disc_sel])
+			if pick >= 0 and pick < actions.size():
+				disc.act(incidents[_disc_sel].ref, actions[pick][1], actions[pick][2])
+				_disc_sel = -1
+				return true
+	if event.is_action_pressed("discipline") and disc:
+		var target := _nearest_inmate()
+		if target.is_empty():
+			duties.notices.append(["Stand in front of an inmate to discipline them (V).", Time.get_ticks_msec() / 1000.0 + 4.0])
+		else:
+			_report_mode = "disc"
+			_disc_sel = -1
+			disc.panel = {}
+			disc.open_panel(target)
+		return true
 	if _report_mode == "file":
 		var index: int = event.keycode - KEY_1
 		if index >= 0 and index < reports.my_observations.size():
@@ -208,10 +242,14 @@ func _officer_input(event: InputEvent) -> bool:
 			_report_mode = ""
 			return true
 	if event.is_action_pressed("file_report"):
-		_report_mode = "" if _report_mode == "file" else "file"
+		var was := _report_mode
+		_close_report_mode()
+		_report_mode = "file" if was != "file" else ""
 		return true
 	if event.is_action_pressed("report_log"):
-		_report_mode = "" if _report_mode == "log" else "log"
+		var was := _report_mode
+		_close_report_mode()
+		_report_mode = "" if was == "log" else "log"
 		if _report_mode == "log":
 			reports.request_list()
 		return true
@@ -219,15 +257,81 @@ func _officer_input(event: InputEvent) -> bool:
 		duties.request_count()
 		return true
 	if _report_mode != "" and event.keycode == KEY_ESCAPE:
+		_close_report_mode()
+		return true
+	return false
+
+
+## H opens my record; A (while it's open) acknowledges it. Inmates only.
+func _inmate_input(event: InputEvent) -> bool:
+	if _local_role() != "inmate" or not (event is InputEventKey and event.pressed and not event.echo):
+		return false
+	var disc := _discipline()
+	if disc == null:
+		return false
+	if event.is_action_pressed("my_record"):
+		_report_mode = "" if _report_mode == "record" else "record"
+		return true
+	if _report_mode == "record" and event.keycode == KEY_A:
+		disc.acknowledge()
+		return true
+	if _report_mode == "record" and event.keycode == KEY_ESCAPE:
 		_report_mode = ""
 		return true
 	return false
 
 
+func _discipline() -> Node:
+	return get_tree().get_first_node_in_group("discipline")
+
+
+func _close_report_mode() -> void:
+	if _report_mode == "disc" and _discipline():
+		_discipline().close_panel()
+	_report_mode = ""
+	_disc_sel = -1
+
+
+## The actions an officer may take on one incident, as [label, action, category].
+func _disc_actions(incident: Dictionary) -> Array:
+	var actions: Array = []
+	if incident.can_warn:
+		actions.append(["Verbal warning", "warning", ""])
+	if incident.can_writeup:
+		for c: Array in incident.categories:
+			actions.append(["Write-up: " + str(c[1]), "writeup", c[0]])
+	return actions
+
+
+## The inmate (NPC or player) right in front of me, as the server's target, or {}.
+func _nearest_inmate() -> Dictionary:
+	var me := _local_player()
+	if me == null:
+		return {}
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, me.get_camera_yaw())
+	var best := {}
+	var best_distance := DISCIPLINE_RANGE
+	var candidates: Array = []
+	for npc: Node3D in get_tree().get_nodes_in_group("npcs"):
+		if npc.visible and npc.def and not npc.def.is_officer():
+			candidates.append([npc, {"npc": String(npc.npc_id)}, npc.def.display_name()])
+	for player: Node3D in get_tree().get_nodes_in_group("players"):
+		if player != me and player.role == "inmate":
+			candidates.append([player, {"player": int(str(player.name))}, player.display_name])
+	for c: Array in candidates:
+		var offset: Vector3 = c[0].global_position - me.global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < best_distance and (distance < 1.0 or forward.dot(offset / distance) > 0.3):
+			best_distance = distance
+			best = c[1].merged({"name": c[2]})
+	return best
+
+
 func _update_duty() -> void:
 	var duties := _duties()
 	var role := _local_role()
-	controls_label.text = OFFICER_CONTROLS if role == "officer" else CONTROLS
+	controls_label.text = OFFICER_CONTROLS if role == "officer" else (INMATE_CONTROLS if role == "inmate" else CONTROLS)
 	if duties == null or duties.my_state.is_empty():
 		duty_panel.visible = false
 		notice_label.text = ""
@@ -248,6 +352,15 @@ func _update_duty() -> void:
 			lines.append("Observed: %d to report (R)" % reports.my_observations.size())
 	else:
 		lines.append(str(state.cell))
+		var disc := _discipline()
+		if disc and not disc.my_record.is_empty():
+			var record: Dictionary = disc.my_record
+			var text := "Record: " + str(record.summary)
+			if int(record.unread) > 0:
+				text += "  ·  %d to acknowledge (H)" % int(record.unread)
+			lines.append(text)
+			if record.review:
+				lines.append("Your record is flagged for review.")
 	duty_label.text = "\n".join(lines)
 	duty_panel.visible = true
 	duty_panel.size = Vector2.ZERO  # shrink to fit the text
@@ -262,6 +375,14 @@ func _update_duty() -> void:
 	if role == "officer" and not prompt_label.visible and not talk_panel.visible and _near_desk(duties):
 		prompt_label.visible = true
 		prompt_label.text = "[C]  Run an inmate count"
+	elif role == "officer" and not talk_panel.visible and _report_mode != "disc":
+		var target := _nearest_inmate()
+		if not target.is_empty():
+			if prompt_label.visible and prompt_label.text.begins_with("[E]"):
+				prompt_label.text += "   ·   [V]  Discipline"
+			elif not prompt_label.visible:
+				prompt_label.visible = true
+				prompt_label.text = "[V]  Discipline %s" % target.name
 
 
 func _near_desk(duties: Node) -> bool:
@@ -272,12 +393,17 @@ func _near_desk(duties: Node) -> bool:
 
 func _update_report_panel() -> void:
 	var reports := _reports()
-	if _report_mode == "" or reports == null or _local_role() != "officer":
+	var wanted := "officer" if _report_mode in ["file", "log", "disc"] else "inmate"
+	if _report_mode == "" or reports == null or _local_role() != wanted:
 		report_panel.visible = false
 		return
 	report_panel.visible = true
 	var lines := PackedStringArray()
-	if _report_mode == "file":
+	if _report_mode == "disc":
+		_discipline_panel_text(lines)
+	elif _report_mode == "record":
+		_record_text(lines)
+	elif _report_mode == "file":
 		report_title.text = "File an incident report"
 		for i in reports.my_observations.size():
 			var o: Dictionary = reports.my_observations[i]
@@ -294,3 +420,55 @@ func _update_report_panel() -> void:
 		lines.append_array(reports.report_list if not reports.report_list.is_empty() else ["No reports yet."])
 		lines.append("\nL to close")
 	report_body.text = "\n".join(lines)
+
+
+func _discipline_panel_text(lines: PackedStringArray) -> void:
+	var panel: Dictionary = _discipline().panel
+	if panel.is_empty():
+		report_title.text = "Discipline"
+		lines.append("Looking up their record...")
+		return
+	if panel.target != _disc_target:  # a different inmate: start from their incident list
+		_disc_target = panel.target
+		_disc_sel = -1
+	report_title.text = "Discipline: " + str(panel.name)
+	lines.append(str(panel.summary))
+	for flag: String in panel.flags:
+		lines.append("!  " + flag)
+	for h: String in panel.history.slice(0, 3):
+		lines.append("   " + h)
+	lines.append("")
+	var incidents: Array = panel.incidents
+	if incidents.is_empty():
+		lines.append("No incident on file for them you can act on. Discipline needs a reason: something you or another officer saw them do.")
+		lines.append("\nV to close")
+		return
+	if _disc_sel < 0 or _disc_sel >= incidents.size():
+		lines.append("Incidents (pick one):")
+		for i in incidents.size():
+			var inc: Dictionary = incidents[i]
+			lines.append("%d   %s  ·  %s  ·  %s  ·  %s%s" % [i + 1, inc.label, inc.place, inc.time, inc.source, ("  ·  " + inc.note) if inc.note != "" else ""])
+		lines.append("\nNumber keys to pick  ·  V to close")
+		return
+	var chosen: Dictionary = incidents[_disc_sel]
+	lines.append("%s  ·  %s  ·  %s" % [chosen.label, chosen.place, chosen.time])
+	var actions := _disc_actions(chosen)
+	for i in actions.size():
+		lines.append("%d   %s" % [i + 1, actions[i][0]])
+	if actions.is_empty():
+		lines.append("Nothing more can be done for this: " + str(chosen.note))
+	lines.append("\nNumber keys to choose  ·  Backspace back  ·  V to close")
+
+
+func _record_text(lines: PackedStringArray) -> void:
+	var record: Dictionary = _discipline().my_record
+	report_title.text = "My disciplinary record"
+	if record.is_empty() or record.entries.is_empty():
+		lines.append("Clean record. Nothing on file.")
+		lines.append("\nH to close")
+		return
+	lines.append(str(record.summary) + ("  ·  FLAGGED FOR REVIEW" if record.review else ""))
+	lines.append("")
+	for e: Dictionary in record.entries.slice(0, 8):
+		lines.append(("NEW  " if e.kind != "review" and not e.acknowledged else "") + str(e.text))
+	lines.append("\n%sH to close" % ("A to acknowledge  ·  " if int(record.unread) > 0 else ""))

@@ -99,6 +99,7 @@ func _clear_level() -> void:
 ##   --port=NUMBER     port to host on or join (default 7777)
 ##   --name=NAME       your player name
 ##   --role=ROLE       inmate (default) or officer
+##   --player=PROFILE  which local player profile (and so identity) to use; give each window on one PC its own
 ##   --world=NAME      which saved world a server loads and saves (default "default")
 ##   --fresh           start that world over from the starting population
 ##   --timescale=N     testing only: run prison time N times faster than normal
@@ -113,6 +114,8 @@ func _apply_command_line() -> void:
 	if args.has("name"):
 		Network.player_name = Network.clean_name(args["name"])
 		menu.set_player_name(Network.player_name)
+	if args.get("player", "") != "":
+		Network.player_profile = Network.clean_name(args["player"]).replace(" ", "_")
 	if args.get("role", "") in Network.ROLES:
 		Network.player_role = args["role"]
 		menu.set_role(Network.player_role)

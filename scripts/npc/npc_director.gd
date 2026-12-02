@@ -87,6 +87,7 @@ var loaded_save := {}
 var _cells := {}          # cell id -> [min corner, max corner] (inside the bars)
 var _duties: Node
 var _reports: Node
+var _discipline: Node
 
 
 func _ready() -> void:
@@ -112,6 +113,7 @@ func _ready() -> void:
 	loaded_save = saved
 	_duties = get_node_or_null("../OfficerDuties")
 	_reports = get_node_or_null("../IncidentReports")
+	_discipline = get_node_or_null("../Discipline")
 	if saved.is_empty():
 		var start := str(world.get("start_time"))
 		if start.contains(":"):  # testing: --start=HH:MM
@@ -225,6 +227,8 @@ func save_world() -> void:
 		data["officer"] = _duties.to_save()
 	if _reports:
 		data["reports"] = _reports.to_save()
+	if _discipline:
+		data["discipline"] = _discipline.to_save()
 	var err := WorldSave.write(_save_name, data)
 	if err == OK:
 		print("[World] Saved '%s' at Day %d, %s." % [_save_name, clock.day(), clock.time_text()])
@@ -793,6 +797,8 @@ func incident_count(mind: NpcState, identity: String) -> int:
 	for m in mind.memories:
 		if m.other == identity and String(m.kind).begins_with("incident_"):
 			count += int(m.get("count", 1))
+	if _discipline:  # staff know about write-ups on file, whoever issued them
+		count += _discipline.writeup_count(identity, 7)
 	return count
 
 
@@ -825,8 +831,10 @@ func officer_callout(mind: NpcState, player: Node3D, kind: String) -> void:
 	# Recorded once per kind per prison day, so standing there doesn't pile up incidents.
 	if _remember_once(mind, StringName("incident_" + kind), player, 2, 1440):
 		relationships.change(mind.id, player.identity, -2, -3)
-		if _reports:  # also written up, for officer players to review
-			_reports.file_npc_report(mind.def.display_name(), kind, [player.display_name], place_name(player.global_position))
+		if _reports:  # also reported, for officer players to review, and a verbal warning on the inmate's record
+			var report: Dictionary = _reports.file_npc_report(mind.def.display_name(), kind, [player.display_name], place_name(player.global_position), [player.identity])
+			if _discipline and not report.is_empty():
+				_discipline.npc_warning(mind, player, report)
 	print("[Aware] %s calls out %s: %s" % [mind.id, player.display_name, kind])
 
 
@@ -1044,7 +1052,7 @@ func _instruct(mind: NpcState, player: Node3D, attitude: float) -> Array:
 	if roll > clampf(chance, 0.15, 0.97):
 		relationships.change(mind.id, player.identity, -1, -2)
 		if _reports:
-			_reports.observe(player, "defiance", [mind.def.display_name()], place_name(mind.position))
+			_reports.observe(player, "defiance", [mind.def.display_name()], place_name(mind.position), ["npc:" + String(mind.id)])
 		print("[Duty] %s refused %s's instruction (%s)." % [mind.id, player.display_name, kind])
 		return [Dialogue.defy_line(mind.def), true]
 	print("[Duty] %s follows %s's instruction: %s." % [mind.id, player.display_name, target])
