@@ -3,7 +3,8 @@
 A modern-day, third-person multiplayer prison sandbox, built in **Godot 4.5** (GDScript, Compatibility renderer).
 
 - **Milestone 1:** the multiplayer foundation. Host or join a session and see the other players move around a small corner of the prison: the yard and one cell block.
-- **Milestone 3 polish (this):** NPCs see with line of sight and a field of view, track awareness states per player, remember encounters in ways that shape later reactions, talk less repetitively, and politely leave when they're due elsewhere. The cell block entrance has a sliding door that shuts for lock-in.
+- **Milestone 4 (this): playable officer duties.** Officer players work a shift with a shared duty board: inmate counts run from the officer station, a patrol of five checkpoints, welfare checks, verbal instructions to inmates, and incident reports that the server stores and every officer can review.
+- **Milestone 3 polish:** NPCs see with line of sight and a field of view, track awareness states per player, remember encounters in ways that shape later reactions, talk less repetitively, and politely leave when they're due elsewhere. The cell block entrance has a sliding door that shuts for lock-in.
 - **Milestone 3: NPC awareness and interactions.** NPCs notice nearby players and react in character, officers call out suspicious behaviour, and players can talk to NPCs (E), with results remembered on the server.
 - **Milestone 2, first slice:** a living population. 10 inmates (two gangs and three independents) and 3 correctional officers follow the prison's daily schedule on a shared clock that runs at 3x. The server runs them and saves them.
 
@@ -27,7 +28,7 @@ godot --headless --path . -- --server      # dedicated server, no player
 **Two PCs on the same network:** host on one PC, then join from the other using the host's local IP address (for example `192.168.1.20`). Allow Godot through the host's firewall on **UDP port 7777**. Playing over the internet needs port forwarding on the host's router (or a hosted server later).
 
 ## Controls
-WASD or the arrow keys move · Shift sprint · Space jump · mouse look · **E** talk to the NPC in front of you (number keys pick an answer, E again leaves) · **F3** shows or hides what each NPC is doing · Esc frees the mouse (click to capture it again) · **Leave session** (top right) appears while the mouse is free.
+WASD or the arrow keys move · Shift sprint · Space jump · mouse look · **E** talk to the NPC in front of you (number keys pick an answer, E again leaves) · **F3** shows or hides what each NPC is doing · Esc frees the mouse (click to capture it again) · **Officers:** **C** run an inmate count (at the officer station desk) · **R** file an incident report from what you observed (number keys pick one) · **L** recent reports · **Leave session** (top right) appears while the mouse is free.
 
 ## Launch options
 Put them after `--` on the command line, or in **Debug > Customize Run Instances** in the editor.
@@ -47,7 +48,9 @@ Put them after `--` on the command line, or in **Debug > Customize Run Instances
 project.godot                 settings: renderer, input map, Network autoload
 scripts/network/network.gd    Network autoload: host / join / leave, version handshake, player list
 scenes/main/                  Main scene: menu, HUD, and the Level node with its spawner
-scenes/ui/                    main menu and in-game HUD
+scenes/ui/                    main menu and in-game HUD (duty panel, notices, report panels)
+scripts/officer/officer_duties.gd    shifts, the shared duty board, counts, patrol, welfare checks, inmate players' cells
+scripts/officer/incident_reports.gd  what officer players observe, filed reports, the report log
 scenes/world/                 the test prison (CSG block-out) and player spawning
 scenes/player/                player character, input syncing, third-person camera
                               (the model itself is scenes/characters/: shared with NPCs)
@@ -178,10 +181,58 @@ Asleep NPCs notice nothing. Walking past is never recorded as a memory.
 - the option was actually offered
 - they aren't sending too fast.
 
+## Officer duties (Milestone 4)
+Everything here is decided by the server. Clients only ask ("run a count", "file observation 3"), and the server checks the role, where the player is and the time.
+
+**Shifts.** The prison's three officer shifts (06:00 day, 14:00 evening, 22:00 night) each get one **duty board**, shared by every officer player on the server. A duty is done once and credited to whoever did it, so two officers never both "complete" the same count, and the HUD of every officer shows the same board.
+
+| Duty | How it's done |
+|---|---|
+| **Inmate counts** | The shift's scheduled counts (day: 06:15 and 11:30; evening: 16:00 and 21:30; night: one *overnight cell count* between 00:00 and 05:00). While a count is due, stand at the officer station desk and press **C**. A count not run before the next schedule block starts is marked *missed*. |
+| **Patrol** | Visit the five checkpoints in any order: Day room, Cell row, Yard tables, Basketball court, Guard tower. The server notices you within 2.5 m. The HUD lists what's left. |
+| **Welfare checks** | Talk to 3 different inmates and ask "How are you doing?". |
+
+**How a count works.** The server looks at every NPC inmate and every inmate player:
+- During a count block, they're *present* at their own cell door or in their own cell. During lock-in and wake-up, in their own cell. At other times C runs a plain headcount.
+- Inmate players get a spare bunk when they join (C4 upper, then C6 upper; session only, like their identity). With no bunk free, anywhere in the cell block counts.
+- The result ("10 of 11 accounted for; not where expected: Dex (the yard tables)") goes to every officer and is kept with the last 10 counts. Being missing only means "not where expected": nothing else happens to them. Each missing inmate is an observation the counting officer can report.
+
+**Talking to inmates as an officer.** Inmates stop and answer an officer whatever they're doing. Options: Greet, *How are you doing?* (a welfare check; they may mention who they're scared of), *Anything I should know?* (they might name rivals about to fight, or a player who has been mouthing off; loyal gang members say nothing), an instruction that fits the time (*Line up for count*, *Back to your cell*, *Move along*), and Leave. Whether they obey is decided on the server from their personality, how they feel about you and any grudge (the same answer on every server). They walk off to do it, or refuse ("Make me."), which you can report.
+
+**Observations and reports.** The server notices, once a second, what each officer player can actually see (within 12 m, in front of their camera, nothing in the way): inmates in a staff area, out after lock-in or running on the block, rivals squaring up, refusals, and inmates missing at a count. Each appears as a notice, and **R** lists them; pick one to file a report (type, people involved, place, prison time, who filed it). A client can only file its own observations, so it can't invent incidents. The same incident reported again within 30 prison minutes, by another officer or by an NPC officer's call-out, adds a witness instead of a duplicate. **L** shows the 8 most recent reports. NPC officers' call-outs are filed too, under their name.
+
+**Inmate players** see their cell on the HUD and can't use any of this: the server refuses counts, report filing and the report log from them (they see "Officers only.").
+
+## Testing Milestone 4
+Quickest: one dedicated server and three game windows.
+```
+godot --headless --path . -- --server --world=m4 --fresh --timescale=12 --start=06:10
+godot --path . -- --join=127.0.0.1 --name=Morgan --role=officer
+godot --path . -- --join=127.0.0.1 --name=Reyes --role=officer
+godot --path . -- --join=127.0.0.1 --name=Dex
+```
+With `--timescale=12` a prison minute takes under 2 real seconds; the morning count is due at 06:15 (about 10 s after start) until 06:30.
+1. **Duty board.** Both officers see "ON DUTY · Day shift" with the same duties. Dex sees "Your cell: C4, upper bunk".
+2. **Count with someone missing.** Dex stays in the yard. Morgan walks to the officer station desk (inside the cell block, on the right) and presses **C** while the count is due. Both officers get "10 of 11 accounted for; not where expected: Dex (…)", and the morning count is ticked "done by Morgan".
+3. **Recount.** Dex walks to cell C4's door. Reyes presses C at the desk: "11 of 11". The duty stays credited to Morgan.
+4. **Patrol.** Each officer visits some checkpoints; the counter goes up on both HUDs with who checked what, and reaches 5/5 once.
+5. **Talking.** Morgan asks three inmates "How are you doing?" (welfare 3/3), asks one "Anything I should know?", and gives an instruction during breakfast ("Move along").
+6. **Reports.** Dex walks to the staff door (east end of the day room) while both officers look at him: Sgt. Morrow calls him out and files a report; each officer gets an observation, presses **R**, then **1** (or 2): they're added as witnesses to the same report. **L** shows the list.
+7. **Inmates can't.** Dex presses C, R or L: nothing (or "Officers only.").
+8. **Restart.** Close the server window (it saves) and run it again without `--fresh`: the duty board, count result and reports are still there.
+9. **Night shift.** A fresh world with `--start=21:20 --timescale=120`: the evening count is missed at 22:00, the night shift's overnight cell count is due from 00:00.
+
+## Known limits (Milestone 4)
+- **Anyone can choose the officer role** (no accounts or permissions yet), and inmate players' cells are session-only (a reconnect from the same running game keeps the same identity and gets a free bunk again).
+- **Observations use one sight ray** from the officer's head, like the NPCs' (see Milestone 3).
+- **Instructions are short-lived:** an inmate who moved along follows the schedule again after about an hour, and nothing happens to an inmate who refuses besides the report and a worse relationship (discipline comes later).
+- **Reports are a record only.** There's no status change, investigation or punishment yet.
+- **Counts read positions at the moment C is pressed**; there's no walk-along count or count clearing, and missing inmates aren't searched for.
+
 ## Saving
 - The server saves its world to `user://saves/<world>.json`. On Windows that's `%APPDATA%\Godot\app_userdata\The Yard\saves\`.
 - It saves every 2 real minutes, when the session ends, and when the window is closed.
-- What's saved: the clock, every NPC's state (activity, position, reputation, memories) and relationship changes.
+- What's saved: the clock, every NPC's state (activity, position, reputation, memories), relationship changes, the current shift's duty board, the last 10 counts and the last 100 incident reports.
 - When the server isn't running, the clock is paused. On restart it continues from the save (`--fresh` starts over).
 - A dedicated server keeps the prison running while nobody is connected.
 

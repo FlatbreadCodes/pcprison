@@ -81,6 +81,12 @@ var _block_max := Vector3.ZERO
 ## (or at this time at the latest), and opens at wake-up.
 const DOOR_SHUT_BY := 22 * 60 + 45
 var _door_should_shut := false
+## Server: the world save this server started from (empty for a fresh world), so
+## the officer duties and incident reports (siblings) can restore their part.
+var loaded_save := {}
+var _cells := {}          # cell id -> [min corner, max corner] (inside the bars)
+var _duties: Node
+var _reports: Node
 
 
 func _ready() -> void:
@@ -103,6 +109,9 @@ func _ready() -> void:
 	if world.get("fresh_world"):
 		WorldSave.erase(_save_name)
 	var saved := WorldSave.read(_save_name)
+	loaded_save = saved
+	_duties = get_node_or_null("../OfficerDuties")
+	_reports = get_node_or_null("../IncidentReports")
 	if saved.is_empty():
 		var start := str(world.get("start_time"))
 		if start.contains(":"):  # testing: --start=HH:MM
@@ -152,6 +161,14 @@ func _collect_spots() -> void:
 		var b: Vector3 = _spots[corners[1]].position
 		_block_min = Vector3(minf(a.x, b.x), 0, minf(a.z, b.z))
 		_block_max = Vector3(maxf(a.x, b.x), 0, maxf(a.z, b.z))
+	# Each cell's inside: from its lower bunk's wall to its door, back wall to bars.
+	for sid in _areas.get("cell_door", []):
+		var cell := String(sid).get_file().get_slice("_", 0)
+		if _cells.has(cell):
+			continue
+		var door: Vector3 = _spots[StringName("cell_door/%s_0" % cell)].position
+		var bunk = _spots[StringName("cell_bunk/%s_0" % cell)].seat
+		_cells[cell] = [Vector3(bunk.x - 0.6, 0, _block_min.z), Vector3(door.x + 0.55, 0, door.z - 0.55)]
 
 
 ## A fresh server: everyone at their roster start spot. Inmates are asleep in
@@ -204,6 +221,10 @@ func save_world() -> void:
 		"npcs": npc_data,
 		"relationships": relationships.to_save(),
 	}
+	if _duties:
+		data["officer"] = _duties.to_save()
+	if _reports:
+		data["reports"] = _reports.to_save()
 	var err := WorldSave.write(_save_name, data)
 	if err == OK:
 		print("[World] Saved '%s' at Day %d, %s." % [_save_name, clock.day(), clock.time_text()])
@@ -588,6 +609,46 @@ func suspicious_behaviour(player: Node3D) -> Array:
 	return kinds
 
 
+## Inside this cell (behind its bars).
+func in_cell(cell: String, pos: Vector3) -> bool:
+	var box: Array = _cells.get(cell, [])
+	return not box.is_empty() and pos.x >= box[0].x and pos.x <= box[1].x and pos.z >= box[0].z and pos.z <= box[1].z
+
+
+## Standing at this cell's door for a count (just outside the bars).
+func at_cell_door(cell: String, pos: Vector3) -> bool:
+	for b in 2:
+		var spot: Dictionary = _spots.get(StringName("cell_door/%s_%d" % [cell, b]), {})
+		if not spot.is_empty() and Vector2(spot.position.x - pos.x, spot.position.z - pos.z).length() <= 1.6:
+			return true
+	return false
+
+
+## A short, readable name for where a position is ("cell C3", "the day room", "the yard tables").
+func place_name(pos: Vector3) -> String:
+	for cell in _cells:
+		if in_cell(cell, pos):
+			return "cell " + cell
+	for sid in _areas.get("officer_station", []):
+		if _spots[sid].position.distance_to(pos) < 2.5:
+			return "the officer station"
+	for sid in _areas.get("staff_door", []):
+		if _spots[sid].position.distance_to(pos) < 2.2:
+			return "the staff door"
+	if in_cell_block(pos):
+		return "the cell row" if pos.z < -20.0 else "the day room"
+	if pos.x > _block_max.x and pos.z < _block_max.z:
+		return "the staff corridor"
+	var best := ""
+	var best_d := 5.0
+	for sid in _areas.get("checkpoints", []):
+		var d: float = _spots[sid].position.distance_to(pos)
+		if d < best_d:
+			best_d = d
+			best = "the " + str(world.get_node("Spots/" + String(sid)).get_meta("label", "yard")).to_lower()
+	return best if best != "" else "the yard"
+
+
 func _in_a_cell(pos: Vector3) -> bool:
 	for sid in _areas.get("cell_stand", []):
 		if _spots[sid].position.distance_to(pos) < 1.8:
@@ -764,6 +825,8 @@ func officer_callout(mind: NpcState, player: Node3D, kind: String) -> void:
 	# Recorded once per kind per prison day, so standing there doesn't pile up incidents.
 	if _remember_once(mind, StringName("incident_" + kind), player, 2, 1440):
 		relationships.change(mind.id, player.identity, -2, -3)
+		if _reports:  # also written up, for officer players to review
+			_reports.file_npc_report(mind.def.display_name(), kind, [player.display_name], place_name(player.global_position))
 	print("[Aware] %s calls out %s: %s" % [mind.id, player.display_name, kind])
 
 
@@ -864,6 +927,9 @@ func open_conversation(mind: NpcState, player: Node3D) -> Dictionary:
 	if busy == Dialogue.Busy.ASLEEP:
 		say(mind, "*snores*")
 		return {"line": mind.say_text, "options": [], "end": true}
+	var officer_asks: bool = player.role == "officer" and not mind.def.is_officer()
+	if officer_asks:
+		busy = Dialogue.Busy.FREE  # inmates stop and answer an officer, whatever they're doing
 	var attitude := player_attitude(mind, player.identity)
 	_awareness.set_engaging(mind, player)
 	say(mind, Dialogue.opening(mind.def, attitude, player.role, busy, mind.activity), player)
@@ -876,7 +942,10 @@ func open_conversation(mind: NpcState, player: Node3D) -> Dictionary:
 		face(mind, player, GLANCE_SECONDS)
 		return {"line": mind.say_text, "options": [], "end": true}
 	face(mind, player, TALK_SECONDS)
-	return {"line": mind.say_text, "options": Dialogue.options_for(mind.def.is_officer(), player.role), "end": false}
+	var options: Array = Dialogue.options_for(mind.def.is_officer(), player.role)
+	if officer_asks:
+		options = options.map(func(o: Array) -> Array: return Dialogue.instruction(_block.kind) if o[0] == "instruct" else o)
+	return {"line": mind.say_text, "options": options, "end": false}
 
 
 ## Answers a chosen option. Returns {"line", "end"}. Relationship changes happen
@@ -927,15 +996,106 @@ func answer(mind: NpcState, player: Node3D, option: String) -> Dictionary:
 			line = _report_line(mind)
 		"all_good":
 			line = Dialogue.all_good(mind.def)
+		"welfare":
+			var grudge := not mind.last_memory(&"grudge", player.identity).is_empty()
+			line = Dialogue.welfare_reply(mind.def, attitude, _rival_name(mind), grudge)
+			if _duties:
+				_duties.welfare_check(player, mind)
+		"intel":
+			line = Dialogue.intel_reply(mind.def, attitude, _tension_pair(), _loudmouth(mind))
+		"instruct":
+			var result := _instruct(mind, player, attitude)
+			line = result[0]
+			end = result[1]
 		_:
 			line = Dialogue.leaving(mind.def, attitude)
 			end = true
 	# The same answer twice in a row becomes "I just told you".
-	if option in ["whats_up", "who_runs", "schedule", "report", "all_good"] and line in mind.recent_lines:
+	if option in ["whats_up", "who_runs", "schedule", "report", "all_good", "intel"] and line in mind.recent_lines:
 		line = Dialogue.already_said(mind.def)
 	say(mind, line, player)
 	face(mind, player, GLANCE_SECONDS if end else TALK_SECONDS)
 	return {"line": mind.say_text, "end": end}
+
+
+## An officer player gives a verbal instruction. The inmate complies or refuses,
+## decided on the server from personality and how they feel about the officer
+## (the same roll on every server). Refusing is an observation the officer can report.
+## Returns [line, conversation ends].
+func _instruct(mind: NpcState, player: Node3D, attitude: float) -> Array:
+	var target: StringName
+	var kind := "move"
+	match _block.kind:
+		ScheduleBlock.Kind.COUNT:
+			target = &"count"
+			kind = "count"
+		ScheduleBlock.Kind.LOCK_IN:
+			target = &"cell_time"
+			kind = "cell"
+		_:
+			target = _move_along_activity(mind)
+	if mind.activity == target or (kind == "cell" and mind.activity == &"sleep"):
+		return [Dialogue.already_doing(mind.def), true]
+	var grudge := not mind.last_memory(&"grudge", player.identity).is_empty()
+	var chance := 0.8 + 0.25 * (mind.def.trait01(&"fear") - 0.5) - 0.5 * maxf(0.0, mind.def.trait01(&"aggression") - 0.5) \
+			+ clampf(attitude / 100.0, -0.3, 0.2) - (0.3 if grudge else 0.0) + (0.1 if kind == "count" else 0.0)
+	var minute := int(clock.total_minutes)
+	var roll := Brain.roll(mind.id, minute / 1440 + 1, minute, "instruct|" + player.identity)
+	if roll > clampf(chance, 0.15, 0.97):
+		relationships.change(mind.id, player.identity, -1, -2)
+		if _reports:
+			_reports.observe(player, "defiance", [mind.def.display_name()], place_name(mind.position))
+		print("[Duty] %s refused %s's instruction (%s)." % [mind.id, player.display_name, kind])
+		return [Dialogue.defy_line(mind.def), true]
+	print("[Duty] %s follows %s's instruction: %s." % [mind.id, player.display_name, target])
+	mind.pending = &""
+	_begin(mind, target)
+	_set_member(mind.id, target)
+	mind.next_review = minute + REVIEW_MINUTES
+	return [Dialogue.comply_line(mind.def, kind), true]
+
+
+## Somewhere else allowed right now: the block's most encouraged option that
+## isn't what they're doing (their job for "job"), else their cell.
+func _move_along_activity(mind: NpcState) -> StringName:
+	var best: StringName = &"cell_time"
+	var best_weight := -INF
+	for option in _block.options:
+		var activity: StringName = mind.def.job if option == &"job" else option
+		if activity == &"" or activity == mind.activity or not Brain.ACTIVITIES.has(activity):
+			continue
+		if _block.options[option] > best_weight:
+			best_weight = _block.options[option]
+			best = activity
+	return best
+
+
+## The two inmates closest to blows, by short name (for an officer asking around).
+func _tension_pair() -> Array:
+	var worst := -45
+	var pair: Array = []
+	for i in minds.size():
+		for j in range(i + 1, minds.size()):
+			if minds[i].def.is_officer() or minds[j].def.is_officer():
+				continue
+			var a := relationships.affinity(minds[i].id, minds[j].id)
+			if a < worst:
+				worst = a
+				pair = [short_name(minds[i].def), short_name(minds[j].def)]
+	return pair
+
+
+## A player who has mouthed off to this NPC recently, if any.
+func _loudmouth(mind: NpcState) -> String:
+	for i in range(mind.memories.size() - 1, -1, -1):
+		var m: Dictionary = mind.memories[i]
+		if m.kind == &"disrespected" and m.has("name"):
+			return m.name
+	return ""
+
+
+func short_name(def: NpcDefinition) -> String:
+	return def.nickname if def.nickname != "" else def.first_name
 
 
 ## The NPC has to go (their next activity is starting): they say so and the
