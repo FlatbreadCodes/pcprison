@@ -51,6 +51,7 @@ func _start_server(port: int, dedicated: bool) -> void:
 		push_error(msg)
 		return
 	_clear_level()
+	Network.world_name = _world_options.save_name
 	var world := WORLD_SCENE.instantiate()
 	for option in _world_options:
 		world.set(option, _world_options[option])

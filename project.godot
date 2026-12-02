@@ -11,14 +11,15 @@ config_version=5
 [application]
 
 config/name="The Yard"
-config/description="A multiplayer prison sandbox. Milestone 5: inmate discipline and consequences."
-config/version="0.5.0"
+config/description="A multiplayer prison sandbox. Milestone 6: foundation and project safety."
+config/version="0.6.0"
 run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [autoload]
 
 Network="*res://scripts/network/network.gd"
+Profiles="*res://scripts/persistence/profiles.gd"
 
 [display]
 

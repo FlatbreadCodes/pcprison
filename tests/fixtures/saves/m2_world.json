@@ -1,0 +1,340 @@
+{
+	"clock_minutes": 898.759872000079,
+	"data_fingerprint": "3a92de86a815b737",
+	"format": 1,
+	"game_version": "0.2.0",
+	"npcs": {
+		"banks": {
+			"activity": "post",
+			"memories": [],
+			"position": [
+				8.75,
+				0.0,
+				-15.1999998092651
+			],
+			"present": true,
+			"reputation": 50,
+			"seated": false,
+			"yaw": 0.0
+		},
+		"callahan": {
+			"activity": "work_orderly",
+			"memories": [],
+			"position": [
+				2.0,
+				0.0,
+				-20.8999996185303
+			],
+			"present": true,
+			"reputation": 40,
+			"seated": false,
+			"yaw": 3.14159274101257
+		},
+		"deacon": {
+			"activity": "yard_hoops",
+			"memories": [],
+			"position": [
+				9.0,
+				0.0,
+				9.0
+			],
+			"present": true,
+			"reputation": 80,
+			"seated": false,
+			"yaw": -2.89663815498352
+		},
+		"fifty": {
+			"activity": "work_yard",
+			"memories": [],
+			"position": [
+				14.0,
+				0.0,
+				-2.0
+			],
+			"present": true,
+			"reputation": 15,
+			"seated": false,
+			"yaw": 1.71267926692963
+		},
+		"gauge": {
+			"activity": "yard_workout",
+			"memories": [],
+			"position": [
+				-14.3999996185303,
+				0.0,
+				-4.59999990463257
+			],
+			"present": true,
+			"reputation": 75,
+			"seated": false,
+			"yaw": 0.718811213970184
+		},
+		"kevin": {
+			"activity": "work_yard",
+			"memories": [],
+			"position": [
+				-12.0,
+				0.0,
+				9.0
+			],
+			"present": true,
+			"reputation": 5,
+			"seated": false,
+			"yaw": -0.927295207977295
+		},
+		"morrow": {
+			"activity": "off_duty",
+			"memories": [],
+			"position": [
+				11.0,
+				0.0,
+				-17.6000003814697
+			],
+			"present": false,
+			"reputation": 75,
+			"seated": false,
+			"yaw": -1.57079637050629
+		},
+		"moss": {
+			"activity": "work_yard",
+			"memories": [],
+			"position": [
+				6.0,
+				0.0,
+				-9.0
+			],
+			"present": true,
+			"reputation": 55,
+			"seated": false,
+			"yaw": 2.55361771583557
+		},
+		"ortega": {
+			"activity": "work_yard",
+			"memories": [],
+			"position": [
+				-5.0,
+				0.0,
+				-6.0
+			],
+			"present": true,
+			"reputation": 20,
+			"seated": false,
+			"yaw": -2.44682884216309
+		},
+		"pops": {
+			"activity": "work_orderly",
+			"memories": [],
+			"position": [
+				-4.0,
+				0.0,
+				-20.8999996185303
+			],
+			"present": true,
+			"reputation": 85,
+			"seated": false,
+			"yaw": 3.14159274101257
+		},
+		"spoke": {
+			"activity": "work_orderly",
+			"memories": [],
+			"position": [
+				-9.0,
+				0.0,
+				-17.0
+			],
+			"present": true,
+			"reputation": 35,
+			"seated": false,
+			"yaw": 0.0
+		},
+		"static": {
+			"activity": "yard_hoops",
+			"memories": [],
+			"position": [
+				12.0,
+				0.0,
+				10.5
+			],
+			"present": true,
+			"reputation": 30,
+			"seated": false,
+			"yaw": 2.46686744689941
+		},
+		"whitaker": {
+			"activity": "off_duty",
+			"memories": [],
+			"position": [
+				11.0,
+				0.0,
+				-17.6000003814697
+			],
+			"present": false,
+			"reputation": 45,
+			"seated": false,
+			"yaw": -1.57079637050629
+		}
+	},
+	"relationships": {
+		"callahan|fifty": [
+			2,
+			0
+		],
+		"callahan|gauge": [
+			2,
+			0
+		],
+		"callahan|kevin": [
+			2,
+			0
+		],
+		"callahan|moss": [
+			-2,
+			0
+		],
+		"callahan|ortega": [
+			2,
+			0
+		],
+		"callahan|pops": [
+			3,
+			0
+		],
+		"callahan|static": [
+			2,
+			0
+		],
+		"deacon|gauge": [
+			-3,
+			0
+		],
+		"deacon|kevin": [
+			2,
+			0
+		],
+		"deacon|moss": [
+			2,
+			0
+		],
+		"deacon|ortega": [
+			2,
+			0
+		],
+		"deacon|pops": [
+			2,
+			0
+		],
+		"deacon|spoke": [
+			2,
+			0
+		],
+		"deacon|static": [
+			3,
+			0
+		],
+		"fifty|gauge": [
+			2,
+			0
+		],
+		"fifty|kevin": [
+			3,
+			0
+		],
+		"fifty|moss": [
+			-3,
+			0
+		],
+		"fifty|pops": [
+			2,
+			0
+		],
+		"fifty|static": [
+			2,
+			0
+		],
+		"gauge|kevin": [
+			2,
+			0
+		],
+		"gauge|moss": [
+			-2,
+			0
+		],
+		"gauge|ortega": [
+			-2,
+			0
+		],
+		"gauge|pops": [
+			2,
+			0
+		],
+		"gauge|spoke": [
+			-2,
+			0
+		],
+		"gauge|static": [
+			3,
+			0
+		],
+		"kevin|moss": [
+			3,
+			0
+		],
+		"kevin|ortega": [
+			3,
+			0
+		],
+		"kevin|pops": [
+			2,
+			0
+		],
+		"kevin|spoke": [
+			2,
+			0
+		],
+		"kevin|static": [
+			2,
+			0
+		],
+		"moss|ortega": [
+			3,
+			0
+		],
+		"moss|pops": [
+			2,
+			0
+		],
+		"moss|spoke": [
+			2,
+			0
+		],
+		"moss|static": [
+			-2,
+			0
+		],
+		"ortega|pops": [
+			2,
+			0
+		],
+		"ortega|spoke": [
+			2,
+			0
+		],
+		"ortega|static": [
+			2,
+			0
+		],
+		"pops|spoke": [
+			3,
+			0
+		],
+		"pops|static": [
+			2,
+			0
+		],
+		"spoke|static": [
+			2,
+			0
+		]
+	},
+	"saved_at_unix": 1796180239
+}

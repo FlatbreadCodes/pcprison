@@ -1,0 +1,334 @@
+extends SceneTree
+## Test driver (not part of the game). Loads the real main scene, lets its
+## command-line handling host/join, then holds movement keys on a schedule and
+## logs every player this peer can see.
+## Extra user args: --walk=<action>,<from_s>,<to_s>  --jumpat=<s>  --quitat=<s>  --tag=X
+
+var t := 0.0
+var next_log := 0.0
+var walks := []  # [action, from, to]
+var jump_at := -1.0
+var quit_at := 12.0
+var tag := "?"
+var jumped := false
+var shots := []
+var log_every := 1.0
+var cam_yaw := -999.0
+var teleport := Vector3.INF
+var rejoin_at := -1.0
+var actions := []  # [time, kind, arg]
+var watch_npcs := []
+var rejoined := false
+var rejoin_port := 7850
+var frames := 0
+var ptotal := 0.0
+var pmax := 0.0
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--walk="):
+			var p := a.substr(7).split(",")
+			walks.append([p[0], float(p[1]), float(p[2])])
+		elif a.begins_with("--jumpat="): jump_at = float(a.substr(9))
+		elif a.begins_with("--quitat="): quit_at = float(a.substr(9))
+		elif a.begins_with("--tag="): tag = a.substr(6)
+		elif a.begins_with("--logevery="): log_every = float(a.substr(11))
+		elif a.begins_with("--camyaw="): cam_yaw = float(a.substr(9))
+		elif a.begins_with("--rejoinat="): rejoin_at = float(a.substr(11))
+		elif a.begins_with("--port="): rejoin_port = int(a.substr(7))
+		elif a.begins_with("--goto=") or a.begins_with("--talk=") or a.begins_with("--choose=") or a.begins_with("--setrel=") or a.begins_with("--abuse=") or a.begins_with("--abuse2=") or a.begins_with("--addmin=") or a.begins_with("--teleportat=") or a.begins_with("--dump=") or a.begins_with("--door=") or a.begins_with("--profile=") or a.begins_with("--tp=") or a.begins_with("--tpnpc=") or a.begins_with("--do=") or a.begins_with("--yaw=") or a.begins_with("--file=") or a.begins_with("--hud=") or a.begins_with("--disc=") or a.begins_with("--act=") or a.begins_with("--actref=") or a.begins_with("--tpobs=") or a.begins_with("--discobs=") or a.begins_with("--forge=") or a.begins_with("--hudsel="):
+			var q := a.substr(2).split("=")
+			var r := q[1].split(",")
+			actions.append([float(r[0]), q[0], r[1]])
+		elif a.begins_with("--watch="): watch_npcs = Array(a.substr(8).split(","))
+		elif a.begins_with("--teleport="):
+			var q := a.substr(11).split(",")
+			teleport = Vector3(float(q[0]), 0.05, float(q[1]))
+		elif a.begins_with("--shot="):
+			var q := a.substr(7).split(",")
+			shots.append([float(q[0]), q[1]])
+	actions.sort_custom(func(a, b): return a[0] < b[0])
+	change_scene_to_file("res://scenes/main/main.tscn")
+
+func _process(delta: float) -> bool:
+	t += delta
+	if t > 5.0:
+		var pt := Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+		frames += 1
+		ptotal += pt
+		pmax = maxf(pmax, pt)
+	if cam_yaw > -999.0:
+		for p in get_nodes_in_group("players"):
+			if p.is_local() and p.camera_rig:
+				p.camera_rig.rotation.y = cam_yaw
+				if teleport != Vector3.INF and t > 1.0 and get_multiplayer().is_server():
+					p.global_position = teleport
+					teleport = Vector3.INF
+	while actions.size() and t >= actions[0][0]:
+		var act = actions.pop_front()
+		var talk = get_first_node_in_group("npc_interactions")
+		var duties = get_first_node_in_group("officer_duties")
+		var reports = get_first_node_in_group("incident_reports")
+		match act[1]:
+			"tp":  # server only: put a named player somewhere ("Name:x:z")
+				var q = act[2].split(":")
+				for p in get_nodes_in_group("players"):
+					if p.display_name == q[0]:
+						p.global_position = Vector3(float(q[1]), 0.05, float(q[2]))
+						print("[%s] TEST put %s at (%s, %s): %s" % [tag, q[0], q[1], q[2], _director().place_name(p.global_position)])
+			"tpnpc":  # server only: put a named player 1.4 m from an NPC ("Name:npc")
+				var q = act[2].split(":")
+				var npc = _director().mind_by_id(StringName(q[1]))
+				for p in get_nodes_in_group("players"):
+					if p.display_name == q[0]:
+						p.global_position = npc.position + Vector3(0.3, 0, 1.3)
+						p.global_position.y = 0.05
+				print("[%s] TEST put %s beside %s (%s, at %s)" % [tag, q[0], q[1], npc.activity, _director().place_name(npc.position)])
+			"hud":  # what pressing R / L shows ("file", "log" or "" to close)
+				var hud = root.find_child("Hud", true, false)
+				hud._report_mode = "" if act[2] == "none" else act[2]
+				if act[2] == "log": reports.request_list()
+			"tpobs":  # server: put an officer beside the NPC in their first unfiled observation ("Name")
+				for p in get_nodes_in_group("players"):
+					if p.display_name == act[2]:
+						var obs: Array = reports._observations.get(p.identity, []).duplicate()
+						obs.reverse()  # newest first
+						for o in obs:
+							if not o.get("filed", false) and o.keys.size() and String(o.keys[0]).begins_with("npc:"):
+								var m = _director().mind_by_id(StringName(String(o.keys[0]).trim_prefix("npc:")))
+								p.global_position = m.position + Vector3(0.3, 0, 1.3)
+								p.global_position.y = 0.05
+								print("[%s] TEST put %s beside %s (%s)" % [tag, p.display_name, m.id, o.label])
+								break
+			"discobs":  # officer: V on the NPC named in my first observation
+				var disc = get_first_node_in_group("discipline")
+				var done := false
+				for i in range(reports.my_observations.size() - 1, -1, -1):  # newest first
+					var label: String = reports.my_observations[i].label
+					for b in get_nodes_in_group("npcs"):
+						if not done and b.def and label.ends_with(b.def.display_name()):
+							disc.panel = {}
+							disc.open_panel({"npc": String(b.npc_id)})
+							print("[%s] V on %s (from observation \"%s\")" % [tag, b.npc_id, label])
+							done = true
+			"disc":  # officer: V on someone ("npc:id" or "player:Name")
+				var disc = get_first_node_in_group("discipline")
+				var q = act[2].split(":")
+				disc.panel = {}
+				if q[0] == "npc":
+					disc.open_panel({"npc": q[1]})
+				else:
+					for p in get_nodes_in_group("players"):
+						if p.display_name == q[1]:
+							disc.open_panel({"player": int(str(p.name))})
+				print("[%s] V on %s" % [tag, act[2]])
+			"act":  # officer: pick incident N, then an action ("N:warning" or "N:writeup:category")
+				var disc = get_first_node_in_group("discipline")
+				var q = act[2].split(":")
+				var incidents: Array = disc.panel.get("incidents", [])
+				print("[%s] PANEL %s" % [tag, JSON.stringify(disc.panel)])
+				var n: int = incidents.size() if q[0] == "last" else int(q[0])
+				if n >= 1 and n <= incidents.size():
+					var inc = incidents[n - 1]
+					print("[%s] act on %s (%s): %s %s" % [tag, inc.ref, inc.label, q[1], q[2] if q.size() > 2 else ""])
+					disc.act(inc.ref, q[1], q[2] if q.size() > 2 else "")
+				else:
+					print("[%s] act: no incident %s in the panel" % [tag, q[0]])
+			"actref":  # TEST ONLY, forged: act on a raw reference ("ref:action:category")
+				var disc = get_first_node_in_group("discipline")
+				var q = act[2].split(":")
+				print("[%s] FORGED act %s %s %s on %s" % [tag, q[0], q[1], q[2] if q.size() > 2 else "", JSON.stringify(disc.panel.get("target", {}))])
+				disc._request_act.rpc_id(1, disc.panel.get("target", {}), q[0], q[1], q[2] if q.size() > 2 else "")
+			"forge":  # TEST ONLY: requests a cheating inmate might send
+				var disc = get_first_node_in_group("discipline")
+				match act[2]:
+					"act":
+						print("[%s] FORGED inmate discipline request on kevin" % tag); disc._request_act.rpc_id(1, {"npc": "kevin"}, "r1", "warning", "")
+					"panel":
+						print("[%s] FORGED inmate panel request on kevin" % tag); disc._request_panel.rpc_id(1, {"npc": "kevin"})
+					"badtarget":
+						print("[%s] FORGED panel on a made-up player" % tag); disc._request_panel.rpc_id(1, {"player": 424242})
+					"ack":
+						print("[%s] A -> acknowledge" % tag); disc.acknowledge()
+			"hudsel":  # the discipline panel: pick incident N (as pressing its number key)
+				root.find_child("Hud", true, false)._disc_sel = int(act[2]) - 1
+			"yaw":
+				cam_yaw = float(act[2])
+			"file":  # press R, then a number key
+				print("[%s] R, %s -> file observation (have %d)" % [tag, act[2], reports.my_observations.size()])
+				if int(act[2]) <= reports.my_observations.size():
+					reports.request_file(int(reports.my_observations[int(act[2]) - 1].id))
+			"do":
+				match act[2]:
+					"count":
+						print("[%s] C -> run a count" % tag); duties.request_count()
+					"list":
+						print("[%s] L -> report log" % tag); reports.request_list()
+					"fakefile":  # TEST ONLY: forged requests a cheating client might send
+						print("[%s] FORGED file request for observation 1" % tag); reports._request_file.rpc_id(1, 1)
+					"fakefile2":
+						print("[%s] FORGED file request with a bad id type" % tag); reports._request_file.rpc_id(1, "x")
+					"fakelist":
+						print("[%s] FORGED report-list request" % tag); reports._request_list.rpc_id(1)
+					"state":
+						print("[%s] HUD STATE %s" % [tag, JSON.stringify(duties.my_state)])
+						print("[%s] HUD OBSERVATIONS %s" % [tag, JSON.stringify(reports.my_observations)])
+						print("[%s] HUD REPORT LOG %s" % [tag, JSON.stringify(reports.report_list)])
+						var shown := []
+						for n in duties.notices: shown.append(n[0])
+						print("[%s] HUD NOTICES %s" % [tag, JSON.stringify(shown)])
+					"board":  # server
+						print("[%s] SERVER BOARD %s" % [tag, JSON.stringify(duties._board)])
+						print("[%s] SERVER COUNTS %d, CELLS %s" % [tag, duties._counts.size(), JSON.stringify(duties._cells)])
+						print("[%s] SERVER REPORTS %s" % [tag, JSON.stringify(reports._reports)])
+					"bench":  # server: time the new officer systems' periodic checks
+						var t0 := Time.get_ticks_usec()
+						for i in 1000:
+							reports._timer = 99.0
+							reports._process(0.0)
+						var t1 := Time.get_ticks_usec()
+						for i in 1000:
+							duties._timer = 99.0
+							duties._process(0.0)
+						var t2 := Time.get_ticks_usec()
+						print("[%s] BENCH observation check %.3f ms, patrol check %.3f ms (per run, %d players)" % [tag, (t1 - t0) / 1000.0 / 1000.0, (t2 - t1) / 1000.0 / 1000.0, get_nodes_in_group("players").size()])
+						print("[%s] BENCH frames %d, average process %.3f ms, worst %.3f ms" % [tag, frames, ptotal / max(1, frames) * 1000.0, pmax * 1000.0])
+					"record":
+						var disc = get_first_node_in_group("discipline")
+						print("[%s] MY RECORD %s" % [tag, JSON.stringify(disc.my_record)])
+					"panel":
+						var disc = get_first_node_in_group("discipline")
+						print("[%s] PANEL %s" % [tag, JSON.stringify(disc.panel)])
+					"disc":  # server
+						var disc = get_first_node_in_group("discipline")
+						print("[%s] SERVER DISCIPLINE %s" % [tag, JSON.stringify(disc._records)])
+						var d = _director()
+						for m in d.minds:
+							if m.def.is_officer(): continue
+							for p in get_nodes_in_group("players"):
+								var mem := []
+								for x in m.memories:
+									if x.other == p.identity and x.kind in ["disciplined", "grudge"]: mem.append("%s x%d" % [x.kind, int(x.get("count", 1))])
+								if mem.size():
+									print("[%s] NPC %s -> %s: affinity %d respect %d attitude %.0f %s" % [tag, m.id, p.display_name, d.relationships.affinity(m.id, p.identity), d.relationships.respect(m.id, p.identity), d.player_attitude(m, p.identity), str(mem)])
+					"npcs":
+						for line in _director().describe(): print("[%s]   %s" % [tag, line])
+			"setrel":  # host only, TEST ONLY: preset a relationship as if built over time ("npc:amount")
+				var bits = act[2].split(":")
+				for p in get_nodes_in_group("players"):
+					if p.is_local():
+						_director().relationships.change(StringName(bits[0]), p.identity, int(bits[1]), 0)
+						print("[%s] TEST preset %s -> %s affinity %s" % [tag, bits[0], p.display_name, bits[1]])
+			"goto":  # host only: stand near an NPC ("npc" = 1.6 m, or "npc:metres"), facing them
+				var bits = act[2].split(":")
+				var npc = _director().mind_by_id(StringName(bits[0]))
+				var dist: float = float(bits[1]) if bits.size() > 1 else 1.6
+				for p in get_nodes_in_group("players"):
+					if p.is_local():
+						var off := Vector3(0.93, 0, 0.37) * dist
+						p.global_position = npc.position + off
+						p.camera_rig.rotation.y = atan2(off.x, off.z) + (float(bits[2]) if bits.size() > 2 else 0.0)
+						cam_yaw = p.camera_rig.rotation.y
+				print("[%s] goto %s at (%.1f, %.1f) doing %s" % [tag, act[2], npc.position.x, npc.position.z, npc.activity])
+			"talk":
+				talk.talk(StringName(act[2])); print("[%s] E -> talk to %s" % [tag, act[2]])
+			"dump":  # host only: an NPC's relationship and memories about this player
+				var d = _director()
+				var m = d.mind_by_id(StringName(act[2]))
+				var talk_state = get_first_node_in_group("npc_interactions")
+				print("[%s] DUMP %s: talking_to=%s attention=\"%s\" focus=%s open_conversations=%d" % [tag, act[2], str(m.talking_to), m.attention_text, str(m.focus), talk_state._conversations.size()])
+				for p in get_nodes_in_group("players"):
+					if true:
+						var mem := []
+						for x in m.memories:
+							if x.other == p.identity: mem.append("%s x%d (w%d)" % [x.kind, int(x.get("count", 1)), int(x.weight)])
+						print("[%s] DUMP %s -> %s: affinity %d respect %d attitude %.0f memories %s" % [tag, act[2], p.display_name, d.relationships.affinity(m.id, p.identity), d.relationships.respect(m.id, p.identity), d.player_attitude(m, p.identity), str(mem)])
+			"door":  # any player: press E at the door (the server decides if they may)
+				var door = get_first_node_in_group("doors")
+				print("[%s] E at the door (open=%s)" % [tag, door.open])
+				door.request_toggle()
+			"profile":
+				var aw = _director()._awareness
+				print("[%s] PROFILE awareness: %d checks, average %.3f ms, worst %.3f ms, %.1f sight rays per check" % [tag, aw.ticks, aw.total_usec / 1000.0 / max(1, aw.ticks), aw.max_tick_usec / 1000.0, float(aw.total_rays) / max(1, aw.ticks)])
+			"addmin":  # host only, TEST ONLY: jump the prison clock forward N minutes
+				var clock = get_first_node_in_group("game_clock")
+				clock.set_time(clock.total_minutes + float(act[2]))
+				print("[%s] TEST clock jumps %s min to %s" % [tag, act[2], clock.time_text()])
+			"teleportat":  # host only, TEST ONLY: "x:z:yaw"
+				var q = act[2].split(":")
+				for p in get_nodes_in_group("players"):
+					if p.is_local():
+						p.global_position = Vector3(float(q[0]), 0.05, float(q[1]))
+						if q.size() > 2:
+							cam_yaw = float(q[2])
+				print("[%s] teleport to (%s, %s)" % [tag, q[0], q[1]])
+			"abuse", "abuse2":  # TEST ONLY: send requests a cheating client might send
+				var me = null
+				for p in get_nodes_in_group("players"):
+					if p.is_local(): me = p
+				var rel = _director().relationships
+				var npc := StringName(act[2])
+				var conv_id = int(talk.active.get("id", 0))
+				print("[%s] %s %s: affinity/respect now %d/%d" % [tag, act[1].to_upper(), act[2], rel.affinity(npc, me.identity), rel.respect(npc, me.identity)])
+				if act[1] == "abuse":
+					talk._choose.rpc_id(1, conv_id, "respect")
+					talk._choose.rpc_id(1, conv_id, "respect")      # same frame: duplicate
+					talk._choose.rpc_id(1, conv_id + 99, "respect") # forged conversation id
+					talk._choose.rpc_id(1, conv_id, "report")       # option never offered
+				else:
+					talk._choose.rpc_id(1, conv_id, "respect")      # again later, same day
+			"choose":
+				print("[%s] choose %s (offered: %s)" % [tag, act[2], str(talk.active.get("options", []).map(func(o): return o[0]))])
+				talk.choose(act[2])
+	if rejoin_at > 0 and t >= rejoin_at and not rejoined:
+		rejoined = true
+		var net = root.get_node("Network")
+		net.leave_game("test rejoin")
+		root.get_node("Main")._on_join_requested("127.0.0.1", rejoin_port)
+	var active := {}
+	for w in walks:
+		active[w[0]] = active.get(w[0], false) or (t >= w[1] and t < w[2])
+	for action in active:
+		if active[action]: Input.action_press(action)
+		else: Input.action_release(action)
+	if jump_at >= 0 and t >= jump_at and not jumped:
+		jumped = true
+		Input.action_press("jump")
+	elif jumped:
+		Input.action_release("jump")
+	if shots.size() and t >= shots[0][0]:
+		var img := root.get_texture().get_image()
+		img.save_png(shots[0][1]); print("shot ", shots[0][1])
+		shots.pop_front()
+	if t >= next_log:
+		next_log += log_every
+		var parts := []
+		for p in get_nodes_in_group("players"):
+			var hip: Node3D = p.get_node_or_null("Model/HipLeft")
+			parts.append("%s(%s,%s)=(%.2f,%.2f,%.2f) yaw=%.2f leg=%.2f" % [p.name, p.display_name, p.role, p.global_position.x, p.global_position.y, p.global_position.z, p.rotation.y, hip.rotation.x if hip else 0.0])
+		parts.sort()
+		print("[%s t=%4.1f id=%d] %s" % [tag, t, get_multiplayer().get_unique_id(), " ".join(parts)])
+		for b in get_nodes_in_group("npcs"):
+			if String(b.npc_id) in watch_npcs:
+				var state := ""
+				var d = _director()
+				if d and get_multiplayer().is_server():
+					var ids := []
+					for p in get_nodes_in_group("players"):
+						ids.append("%s=%s" % [p.display_name, d._awareness.state_name(b.npc_id, p.identity)])
+					state = " states[" + ",".join(ids) + "]"
+				print("    [%s] %s yaw=%.2f pose=%s act=%s attention=\"%s\" say#%d \"%s\"%s" % [tag, b.npc_id, b.sync_yaw, b.pose, b.activity, b.attention, b.say_seq, b.say_text, state])
+		var talk = get_first_node_in_group("npc_interactions")
+		if talk and not talk.active.is_empty():
+			print("    [%s] TALKING to %s: \"%s\" options=%s" % [tag, talk.active.name, talk.active.line, str(talk.active.options.map(func(o): return o[0]))])
+		elif talk and talk.closing_line != "":
+			print("    [%s] closed: \"%s\"" % [tag, talk.closing_line])
+	if t >= quit_at:
+		root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	return t >= quit_at
+
+func _director():
+	var level := root.get_node_or_null("Main/Level")
+	if level == null or level.get_child_count() == 0:
+		return null
+	return level.get_child(0).get_node_or_null("Simulation/NpcDirector")

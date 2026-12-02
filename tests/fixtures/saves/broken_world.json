@@ -1,0 +1,255 @@
+{
+	"clock_minutes": 436.915817000035,
+	"data_fingerprint": "3a92de86a815b737",
+	"discipline": {
+		"next": 5,
+		"records": {
+			"npc:deacon": {
+				"entries": [
+					{
+						"acknowledged": true,
+						"category": "disobeying",
+						"category_label": "Disobeying an order",
+						"id": 1.0,
+						"incident": "defiance",
+						"incident_minute": 394.0,
+						"incident_time": "Day 1 06:34",
+						"kind": "writeup",
+						"minute": 398.0,
+						"officer": "Morgan",
+						"officer_key": "player-ccb6b89eed5faf8d",
+						"place": "the day room",
+						"reason": "Refused an instruction",
+						"report": 1.0,
+						"response": "accepted",
+						"time": "Day 1 06:38"
+					}
+				],
+				"name": "Marcus \"Deacon\" Hale",
+				"review": -1.0
+			},
+			"player-628e440fd7341b25": {
+				"entries": [
+					{
+						"acknowledged": true,
+						"category": "",
+						"category_label": "",
+						"id": 2.0,
+						"incident": "restricted",
+						"incident_minute": 399.0,
+						"incident_time": "Day 1 06:39",
+						"kind": "warning",
+						"minute": 399.0,
+						"officer": "Sgt. Morrow",
+						"officer_key": "morrow",
+						"place": "the staff door",
+						"reason": "In a staff area",
+						"report": 2.0,
+						"response": "",
+						"time": "Day 1 06:39"
+					},
+					{
+						"acknowledged": true,
+						"category": "staff_area",
+						"category_label": "Staff area violation",
+						"id": 3.0,
+						"incident": "restricted",
+						"incident_minute": 399.0,
+						"incident_time": "Day 1 06:39",
+						"kind": "writeup",
+						"minute": 401.0,
+						"officer": "Reyes",
+						"officer_key": "player-52308ecb5ff5b52a",
+						"place": "the staff door",
+						"reason": "In a staff area",
+						"report": 2.0,
+						"response": "",
+						"time": "Day 1 06:41"
+					},
+					{
+						"acknowledged": true,
+						"category": "",
+						"category_label": "",
+						"id": 4.0,
+						"incident": "missing_at_count",
+						"incident_minute": 376.0,
+						"incident_time": "Day 1 06:16",
+						"kind": "warning",
+						"minute": 404.0,
+						"officer": "Morgan",
+						"officer_key": "player-ccb6b89eed5faf8d",
+						"place": "the yard tables",
+						"reason": "Missing at count",
+						"report": 3.0,
+						"response": "",
+						"time": "Day 1 06:44"
+					}
+				],
+				"name": "Dex",
+				"review": -1.0
+			}
+		}
+	},
+	"format": 1,
+	"game_version": "0.5.0",
+	"npcs": "oops",
+	"officer": {
+		"board": {
+			"duties": [
+				{
+					"by": [
+						"Morgan"
+					],
+					"from": 375.0,
+					"kind": "count",
+					"label": "Morning count (06:15)",
+					"result": "10/11",
+					"status": "done",
+					"to": 390.0
+				},
+				{
+					"by": [],
+					"from": 690.0,
+					"kind": "count",
+					"label": "Midday count (11:30)",
+					"result": "",
+					"status": "upcoming",
+					"to": 720.0
+				},
+				{
+					"by": [
+						"Reyes"
+					],
+					"kind": "patrol",
+					"label": "Patrol checkpoints",
+					"progress": 1.0,
+					"status": "open",
+					"target": 5.0,
+					"visited": {
+						"DayRoom": "Reyes"
+					}
+				},
+				{
+					"by": [],
+					"checked": {},
+					"kind": "welfare",
+					"label": "Welfare checks",
+					"progress": 0.0,
+					"status": "open",
+					"target": 3.0
+				}
+			],
+			"shift": 0.0,
+			"started": 360.0
+		},
+		"counts": [
+			{
+				"by": "Morgan",
+				"kind": "Morning count",
+				"missing": [
+					"Dex (the yard tables)"
+				],
+				"players": [
+					"Dex: the yard tables"
+				],
+				"present": 10.0,
+				"time": "Day 1 06:16",
+				"total": 11.0
+			}
+		]
+	},
+	"relationships": {
+		"banks|deacon": [
+			-2,
+			-1
+		],
+		"banks|player-628e440fd7341b25": [
+			-2,
+			-1
+		],
+		"deacon|morrow": [
+			-2,
+			-1
+		],
+		"deacon|player-ccb6b89eed5faf8d": [
+			-4,
+			0
+		],
+		"deacon|whitaker": [
+			-2,
+			-1
+		],
+		"morrow|player-628e440fd7341b25": [
+			-4,
+			-4
+		],
+		"moss|player-ccb6b89eed5faf8d": [
+			-1,
+			-2
+		],
+		"player-628e440fd7341b25|whitaker": [
+			-2,
+			-1
+		]
+	},
+	"reports": {
+		"list": [
+			{
+				"by": [
+					"Morgan"
+				],
+				"id": 1.0,
+				"involved": [
+					"Marcus \"Deacon\" Hale"
+				],
+				"keys": [
+					"npc:deacon"
+				],
+				"label": "Refused an instruction",
+				"minute": 394.0,
+				"place": "the day room",
+				"status": "open",
+				"time": "Day 1 06:34",
+				"type": "defiance"
+			},
+			{
+				"by": [
+					"Sgt. Morrow"
+				],
+				"id": 2.0,
+				"involved": [
+					"Dex"
+				],
+				"keys": [
+					"player-628e440fd7341b25"
+				],
+				"label": "In a staff area",
+				"minute": 399.0,
+				"place": "the staff door",
+				"status": "open",
+				"time": "Day 1 06:39",
+				"type": "restricted"
+			},
+			{
+				"by": [
+					"Morgan"
+				],
+				"id": 3.0,
+				"involved": [
+					"Dex"
+				],
+				"keys": [
+					"player-628e440fd7341b25"
+				],
+				"label": "Missing at count",
+				"minute": 376.0,
+				"place": "the yard tables",
+				"status": "open",
+				"time": "Day 1 06:16",
+				"type": "missing_at_count"
+			}
+		],
+		"next": 4
+	},
+	"saved_at_unix": 1796197915
+}

@@ -108,8 +108,16 @@ func _ready() -> void:
 		_by_id[def.id] = mind
 
 	if world.get("fresh_world"):
-		WorldSave.erase(_save_name)
-	var saved := WorldSave.read(_save_name)
+		var kept := WorldSave.archive(_save_name)  # never deleted: moved aside
+		if kept != "":
+			print("[World] Starting '%s' over: the old save was moved to %s." % [_save_name, kept])
+	var loaded := WorldSave.load_world(_save_name)
+	if loaded.result in [WorldSave.Load.TOO_NEW, WorldSave.Load.DAMAGED, WorldSave.Load.MIGRATION_FAILED]:
+		_refuse_world(loaded.message)
+		return
+	if loaded.result == WorldSave.Load.MIGRATED:
+		print("[World] Save '%s': %s" % [_save_name, loaded.message])
+	var saved: Dictionary = loaded.data
 	loaded_save = saved
 	_duties = get_node_or_null("../OfficerDuties")
 	_reports = get_node_or_null("../IncidentReports")
@@ -140,6 +148,21 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _active:
 		save_world()
+
+
+## The world's save can't be loaded safely (damaged, from a newer game, or its
+## update failed). Nothing runs and nothing is saved, so the file stays exactly
+## as it is. A dedicated server stops; a host goes back to the menu with the reason.
+func _refuse_world(message: String) -> void:
+	_active = false
+	set_process(false)
+	set_physics_process(false)
+	push_error("[World] Can't start world '%s': %s" % [_save_name, message])
+	print("[World] REFUSED to start world '%s': %s" % [_save_name, message])
+	if Network.dedicated:
+		get_tree().quit.call_deferred(1)
+	else:
+		Network.leave_game.call_deferred("Can't start world '%s': %s" % [_save_name, message])
 
 
 # --- Setup -------------------------------------------------------------------
@@ -229,6 +252,8 @@ func save_world() -> void:
 		data["reports"] = _reports.to_save()
 	if _discipline:
 		data["discipline"] = _discipline.to_save()
+	if loaded_save.has("migrations"):  # where this world's save came from (world_save.gd)
+		data["migrations"] = loaded_save.migrations
 	var err := WorldSave.write(_save_name, data)
 	if err == OK:
 		print("[World] Saved '%s' at Day %d, %s." % [_save_name, clock.day(), clock.time_text()])

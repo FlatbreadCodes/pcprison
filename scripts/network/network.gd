@@ -59,6 +59,8 @@ var _player_key := ""
 ## Server only: this server run's id, and how many session-only identities it handed out.
 var _run_id := ""
 var _session_count := 0
+## Server only: the world (save name) this server is running, set by main.gd.
+var world_name := ""
 
 var _refuse_reason := ""
 
@@ -68,6 +70,16 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+
+
+## Server: an id for this run of the server (changes every time it starts).
+func server_run_id() -> String:
+	return _run_id
+
+
+## Server: the world this server is running ("" if none).
+func current_world() -> String:
+	return world_name if is_in_session() and multiplayer.is_server() else ""
 
 
 ## The game version from Project Settings. Server and client must match exactly,

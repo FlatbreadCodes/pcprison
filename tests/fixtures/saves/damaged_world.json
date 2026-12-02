@@ -1,0 +1,194 @@
+{
+	"clock_minutes": 436.915817000035,
+	"data_fingerprint": "3a92de86a815b737",
+	"discipline": {
+		"next": 5,
+		"records": {
+			"npc:deacon": {
+				"entries": [
+					{
+						"acknowledged": true,
+						"category": "disobeying",
+						"category_label": "Disobeying an order",
+						"id": 1.0,
+						"incident": "defiance",
+						"incident_minute": 394.0,
+						"incident_time": "Day 1 06:34",
+						"kind": "writeup",
+						"minute": 398.0,
+						"officer": "Morgan",
+						"officer_key": "player-ccb6b89eed5faf8d",
+						"place": "the day room",
+						"reason": "Refused an instruction",
+						"report": 1.0,
+						"response": "accepted",
+						"time": "Day 1 06:38"
+					}
+				],
+				"name": "Marcus \"Deacon\" Hale",
+				"review": -1.0
+			},
+			"player-628e440fd7341b25": {
+				"entries": [
+					{
+						"acknowledged": true,
+						"category": "",
+						"category_label": "",
+						"id": 2.0,
+						"incident": "restricted",
+						"incident_minute": 399.0,
+						"incident_time": "Day 1 06:39",
+						"kind": "warning",
+						"minute": 399.0,
+						"officer": "Sgt. Morrow",
+						"officer_key": "morrow",
+						"place": "the staff door",
+						"reason": "In a staff area",
+						"report": 2.0,
+						"response": "",
+						"time": "Day 1 06:39"
+					},
+					{
+						"acknowledged": true,
+						"category": "staff_area",
+						"category_label": "Staff area violation",
+						"id": 3.0,
+						"incident": "restricted",
+						"incident_minute": 399.0,
+						"incident_time": "Day 1 06:39",
+						"kind": "writeup",
+						"minute": 401.0,
+						"officer": "Reyes",
+						"officer_key": "player-52308ecb5ff5b52a",
+						"place": "the staff door",
+						"reason": "In a staff area",
+						"report": 2.0,
+						"response": "",
+						"time": "Day 1 06:41"
+					},
+					{
+						"acknowledged": true,
+						"category": "",
+						"category_label": "",
+						"id": 4.0,
+						"incident": "missing_at_count",
+						"incident_minute": 376.0,
+						"incident_time": "Day 1 06:16",
+						"kind": "warning",
+						"minute": 404.0,
+						"officer": "Morgan",
+						"officer_key": "player-ccb6b89eed5faf8d",
+						"place": "the yard tables",
+						"reason": "Missing at count",
+						"report": 3.0,
+						"response": "",
+						"time": "Day 1 06:44"
+					}
+				],
+				"name": "Dex",
+				"review": -1.0
+			}
+		}
+	},
+	"format": 1,
+	"game_version": "0.5.0",
+	"npcs": {
+		"banks": {
+			"activity": "off_duty",
+			"memories": [],
+			"position": [
+				11.0,
+				0.0,
+				-17.6000003814697
+			],
+			"present": false,
+			"reputation": 50,
+			"seated": false,
+			"yaw": -1.57079637050629
+		},
+		"callahan": {
+			"activity": "meal",
+			"memories": [],
+			"position": [
+				6.44999980926514,
+				0.46000000834465,
+				-17.6499996185303
+			],
+			"present": true,
+			"reputation": 40,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"deacon": {
+			"activity": "meal",
+			"memories": [
+				{
+					"count": 1.0,
+					"day": 1.0,
+					"kind": "disciplined",
+					"minute": 398.0,
+					"name": "Morgan",
+					"other": "player-ccb6b89eed5faf8d",
+					"weight": 2.0
+				}
+			],
+			"position": [
+				0.449999988079071,
+				0.46000000834465,
+				-17.6499996185303
+			],
+			"present": true,
+			"reputation": 80,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"fifty": {
+			"activity": "meal",
+			"memories": [],
+			"position": [
+				-5.55000019073486,
+				0.46000000834465,
+				-17.6499996185303
+			],
+			"present": true,
+			"reputation": 15,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"gauge": {
+			"activity": "meal",
+			"memories": [],
+			"position": [
+				5.55000019073486,
+				0.46000000834465,
+				-17.6499996185303
+			],
+			"present": true,
+			"reputation": 75,
+			"seated": true,
+			"yaw": 0.0
+		},
+		"kevin": {
+			"activity": "meal",
+			"memories": [],
+			"position": [
+				0.449999988079071,
+				0.46000000834465,
+				-19.3500003814697
+			],
+			"present": true,
+			"reputation": 5,
+			"seated": true,
+			"yaw": -3.14159274101257
+		},
+		"morrow": {
+			"activity": "post",
+			"memories": [
+				{
+					"count": 1.0,
+					"day": 1.0,
+					"kind": "incident_restricted",
+					"minute": 399.0,
+					"name": "Dex",
+					"other": "player-628e440fd7341b25",
+					

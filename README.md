@@ -3,15 +3,18 @@
 A modern-day, third-person multiplayer prison sandbox, built in **Godot 4.5** (GDScript, Compatibility renderer).
 
 - **Milestone 1:** the multiplayer foundation. Host or join a session and see the other players move around a small corner of the prison: the yard and one cell block.
-- **Milestone 5 (this): inmate discipline and consequences.** Officers give verbal warnings and formal write-ups, always for a real incident, checked by the server. Every inmate (NPC or player) has a saved disciplinary record; NPCs react by personality and remember it; repeat offenders are flagged. Player identities now persist across restarts.
+- **Milestone 6 (this): foundation and project safety.** No gameplay changes. The map generator, navigation-mesh baker, NPC data builder and every test now live in the repository (`tools/`, `tests/`, one command runs all tests); world saves have a version and are migrated with a backup (never silently discarded); each player has a profile kept separately from world saves; setup, server, tools, tests, backup and save docs are in `docs/`.
+- **Milestone 5: inmate discipline and consequences.** Officers give verbal warnings and formal write-ups, always for a real incident, checked by the server. Every inmate (NPC or player) has a saved disciplinary record; NPCs react by personality and remember it; repeat offenders are flagged. Player identities now persist across restarts.
 - **Milestone 4: playable officer duties.** Officer players work a shift with a shared duty board: inmate counts run from the officer station, a patrol of five checkpoints, welfare checks, verbal instructions to inmates, and incident reports that the server stores and every officer can review.
 - **Milestone 3 polish:** NPCs see with line of sight and a field of view, track awareness states per player, remember encounters in ways that shape later reactions, talk less repetitively, and politely leave when they're due elsewhere. The cell block entrance has a sliding door that shuts for lock-in.
 - **Milestone 3: NPC awareness and interactions.** NPCs notice nearby players and react in character, officers call out suspicious behaviour, and players can talk to NPCs (E), with results remembered on the server.
 - **Milestone 2, first slice:** a living population. 10 inmates (two gangs and three independents) and 3 correctional officers follow the prison's daily schedule on a shared clock that runs at 3x. The server runs them and saves them.
 
 ## Run it
-1. Install **Godot 4.5** (standard edition, not .NET).
+1. Install **Godot 4.5.1** (standard edition, not .NET).
 2. In the Project Manager, choose **Import**, pick this folder's `project.godot`, then press **Run** (F5).
+
+**Developer docs:** [setup and dedicated servers](docs/SETUP.md) · [tools](tools/README.md) · [tests](tests/README.md) · [backups](docs/BACKUP_AND_RESTORE.md) · [saves and profiles](docs/SAVES_AND_PROFILES.md)
 
 ## Test two players on one PC
 **From the editor (easiest)**
@@ -39,7 +42,7 @@ Put them after `--` on the command line, or in **Debug > Customize Run Instances
 | `--host` / `--join=ADDRESS` / `--server` | Host and play / join / run a dedicated server with no player (also used automatically when the game runs headless) |
 | `--port=N`, `--name=NAME` | Port (default 7777) and your player name |
 | `--world=NAME` | Which saved world the server loads and saves (default `default`) |
-| `--fresh` | Start that world over from the starting population |
+| `--fresh` | Start that world over from the starting population (the old save is moved to `saves/backups/`, not deleted) |
 | `--timescale=N` | **Testing only:** prison time runs N times faster (e.g. 60 = a prison hour per real minute) |
 | `--start=HH:MM` | **Testing only:** a *fresh* world starts at this prison time on Day 1 (e.g. `--start=17:30` for recreation, `--start=22:10` for lock-in) |
 | `--role=officer` | Play as a correctional officer (default `inmate`; also in the menu) |
@@ -54,6 +57,10 @@ scenes/ui/                    main menu and in-game HUD (duty panel, notices, re
 scripts/officer/officer_duties.gd    shifts, the shared duty board, counts, patrol, welfare checks, inmate players' cells
 scripts/officer/incident_reports.gd  what officer players observe, filed reports, the report log
 scripts/officer/discipline.gd        warnings, write-ups, every inmate's disciplinary record, reviews
+scripts/persistence/                 world saves (versioned), player profiles, crash-safe JSON
+tools/                               map generator, navmesh baker, NPC data builder (see tools/README.md)
+tests/                               test driver, scenarios, checks, save fixtures (see tests/README.md)
+docs/                                setup, servers, backups, saves and profiles
 scenes/world/                 the test prison (CSG block-out) and player spawning
 scenes/player/                player character, input syncing, third-person camera
                               (the model itself is scenes/characters/: shared with NPCs)
@@ -71,7 +78,7 @@ scripts/npc/npc_awareness.gd  which NPCs notice which players: range, field of v
 scenes/door/                  the sliding cell block door (server-controlled; officers can work it)
 scripts/npc/npc_dialogue.gd   reaction rules and NPC lines
 scripts/npc/npc_interactions.gd  talking to NPCs over the network (server checks every request)
-scripts/persistence/world_save.gd   reading and writing a server's world file
+scripts/persistence/world_save.gd   reading and writing a server's world file (versioned, migrated)
 ```
 
 ## How the multiplayer works
@@ -292,8 +299,9 @@ With `--timescale=12` a prison minute takes under 2 real seconds; the morning co
 - The server saves its world to `user://saves/<world>.json`. On Windows that's `%APPDATA%\Godot\app_userdata\The Yard\saves\`.
 - It saves every 2 real minutes, when the session ends, and when the window is closed.
 - What's saved: the clock, every NPC's state (activity, position, reputation, memories), relationship changes, the current shift's duty board, the last 10 counts, the last 100 incident reports and every inmate's disciplinary record (up to 60 entries each).
-- When the server isn't running, the clock is paused. On restart it continues from the save (`--fresh` starts over).
+- When the server isn't running, the clock is paused. On restart it continues from the save (`--fresh` starts over, keeping the old save in `saves/backups/`).
 - A dedicated server keeps the prison running while nobody is connected.
+- Since Milestone 6 saves have a version: older ones are updated on load (keeping the original), and a save that's damaged or from a newer game is refused and left untouched. Players' own data lives in separate profiles. See [docs/SAVES_AND_PROFILES.md](docs/SAVES_AND_PROFILES.md).
 
 ## Testing Milestone 2
 **1. Two players see the same NPCs**
