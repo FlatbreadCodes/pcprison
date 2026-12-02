@@ -21,6 +21,12 @@ func _ready() -> void:
 	_apply_command_line()
 
 
+func _notification(what: int) -> void:
+	# Closing the window: end the session first, so other players are told cleanly.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		Network.leave_game("Game closed.")
+
+
 func _on_host_requested(port: int) -> void:
 	_start_server(port, false)
 
@@ -101,7 +107,7 @@ func _apply_command_line() -> void:
 		var address: String = args["join"] if args["join"] != "" else "127.0.0.1"
 		menu.set_address(address, port)
 		_on_join_requested(address, port)
-	elif args.has("server") or headless:
-		_start_server(port, true)
 	elif args.has("host"):
 		_start_server(port, false)
+	elif args.has("server") or headless:
+		_start_server(port, true)
