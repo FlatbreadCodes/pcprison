@@ -1,2 +1,5 @@
 # Godot cache and imports (rebuilt automatically)
 .godot/
+
+# Exported game builds
+build/

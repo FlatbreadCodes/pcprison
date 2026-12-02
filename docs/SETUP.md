@@ -69,3 +69,14 @@ Print the exact folder with `godot --headless --path . -s res://tests/driver/use
 - Automated tests: [../tests/README.md](../tests/README.md)
 - Backups and restoring: [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md)
 - Save and profile structure: [SAVES_AND_PROFILES.md](SAVES_AND_PROFILES.md)
+
+## Build a Windows .exe
+Needs Godot's 4.5.1 export templates (Editor > Manage Export Templates > Download, or put
+`windows_release_x86_64.exe` and `windows_release_x86_64_console.exe` from the official
+`Godot_v4.5.1-stable_export_templates.tpz` into the export_templates/4.5.1.stable folder).
+The preset is in `export_presets.cfg` (one .exe with the game inside, plus a console wrapper;
+tools, tests and docs left out):
+```
+godot --headless --path . --export-release "Windows Desktop" build/windows/TheYard.exe
+```
+`build/` isn't in git. In the editor: Project > Export > Windows Desktop > Export Project.
