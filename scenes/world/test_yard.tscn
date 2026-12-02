@@ -1,0 +1,1187 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/world/world.gd" id="1_world"]
+
+[sub_resource type="StandardMaterial3D" id="mat_asphalt"]
+albedo_color = Color(0.33, 0.33, 0.32, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_concrete"]
+albedo_color = Color(0.62, 0.6, 0.56, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_floor"]
+albedo_color = Color(0.5, 0.49, 0.45, 1)
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_paint"]
+albedo_color = Color(0.78, 0.76, 0.66, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="mat_metal"]
+albedo_color = Color(0.24, 0.26, 0.28, 1)
+roughness = 0.5
+metallic = 0.5
+
+[sub_resource type="StandardMaterial3D" id="mat_mattress"]
+albedo_color = Color(0.55, 0.6, 0.66, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_white"]
+albedo_color = Color(0.88, 0.88, 0.86, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_line"]
+albedo_color = Color(0.86, 0.72, 0.18, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="mat_dirt"]
+albedo_color = Color(0.36, 0.33, 0.26, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_lamp"]
+shading_mode = 0
+albedo_color = Color(1, 0.97, 0.88, 1)
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.36, 0.5, 0.68, 1)
+sky_horizon_color = Color(0.66, 0.68, 0.7, 1)
+ground_bottom_color = Color(0.2, 0.19, 0.17, 1)
+ground_horizon_color = Color(0.66, 0.68, 0.7, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_energy = 0.9
+tonemap_mode = 2
+
+[sub_resource type="PlaneMesh" id="outer_ground_mesh"]
+material = SubResource("mat_dirt")
+size = Vector2(200, 200)
+
+[node name="TestYard" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8192, 0.452, -0.3531, 0, 0.6157, 0.788, 0.5736, -0.6455, 0.5043, 0, 20, 0)
+light_energy = 1.1
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 40.0
+
+[node name="CellBlockLight1" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4.0, -19.5)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 1.4
+omni_range = 9.0
+
+[node name="CellBlockLight2" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 4.0, -19.5)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 1.4
+omni_range = 9.0
+
+[node name="OuterGround" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+cast_shadow = 0
+mesh = SubResource("outer_ground_mesh")
+
+[node name="Structure" type="CSGCombiner3D" parent="."]
+use_collision = true
+
+[node name="Ground" type="CSGCombiner3D" parent="Structure"]
+
+[node name="YardGround" type="CSGBox3D" parent="Structure/Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0)
+size = Vector3(36, 0.4, 28)
+material = SubResource("mat_asphalt")
+
+[node name="CellBlockFloor" type="CSGBox3D" parent="Structure/Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, -20)
+size = Vector3(24, 0.4, 12)
+material = SubResource("mat_floor")
+
+[node name="YardWalls" type="CSGCombiner3D" parent="Structure"]
+
+[node name="SouthWall" type="CSGBox3D" parent="Structure/YardWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 14.3)
+size = Vector3(37.2, 5, 0.6)
+material = SubResource("mat_concrete")
+
+[node name="WestWall" type="CSGBox3D" parent="Structure/YardWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.3, 2.5, -0.3)
+size = Vector3(0.6, 5, 28.6)
+material = SubResource("mat_concrete")
+
+[node name="EastWall" type="CSGBox3D" parent="Structure/YardWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.3, 2.5, -0.3)
+size = Vector3(0.6, 5, 28.6)
+material = SubResource("mat_concrete")
+
+[node name="NorthWallWest" type="CSGBox3D" parent="Structure/YardWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.3, 2.5, -14.3)
+size = Vector3(6.6, 5, 0.6)
+material = SubResource("mat_concrete")
+
+[node name="NorthWallEast" type="CSGBox3D" parent="Structure/YardWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.3, 2.5, -14.3)
+size = Vector3(6.6, 5, 0.6)
+material = SubResource("mat_concrete")
+
+[node name="CellBlock" type="CSGCombiner3D" parent="Structure"]
+
+[node name="SouthWallWest" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.75, 2.25, -14.3)
+size = Vector3(10.5, 4.5, 0.6)
+material = SubResource("mat_concrete")
+
+[node name="SouthWallEast" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.75, 2.25, -14.3)
+size = Vector3(10.5, 4.5, 0.6)
+material = SubResource("mat_concrete")
+
+[node name="DoorLintel" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.75, -14.3)
+size = Vector3(3, 1.5, 0.6)
+material = SubResource("mat_concrete")
+
+[node name="NorthWall" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, -25.7)
+size = Vector3(24, 4.5, 0.6)
+material = SubResource("mat_concrete")
+
+[node name="WestWall" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.7, 2.25, -20)
+size = Vector3(0.6, 4.5, 12)
+material = SubResource("mat_concrete")
+
+[node name="EastWall" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.7, 2.25, -20)
+size = Vector3(0.6, 4.5, 12)
+material = SubResource("mat_concrete")
+
+[node name="Roof" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.7, -20)
+size = Vector3(24.4, 0.4, 12.4)
+material = SubResource("mat_concrete")
+
+[node name="CellHeader" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.75, -22)
+size = Vector3(22.8, 1.5, 0.3)
+material = SubResource("mat_paint")
+
+[node name="OfficerDesk" type="CSGBox3D" parent="Structure/CellBlock"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.75, 0.55, -16.2)
+size = Vector3(2.5, 1.1, 0.8)
+material = SubResource("mat_concrete")
+
+[node name="Cells" type="CSGCombiner3D" parent="Structure"]
+
+[node name="Divider1" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.6, 2.25, -23.7)
+size = Vector3(0.3, 4.5, 3.4)
+material = SubResource("mat_paint")
+
+[node name="Divider2" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 2.25, -23.7)
+size = Vector3(0.3, 4.5, 3.4)
+material = SubResource("mat_paint")
+
+[node name="Divider3" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.77636e-15, 2.25, -23.7)
+size = Vector3(0.3, 4.5, 3.4)
+material = SubResource("mat_paint")
+
+[node name="Divider4" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8, 2.25, -23.7)
+size = Vector3(0.3, 4.5, 3.4)
+material = SubResource("mat_paint")
+
+[node name="Divider5" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6, 2.25, -23.7)
+size = Vector3(0.3, 4.5, 3.4)
+material = SubResource("mat_paint")
+
+[node name="Cell1Bar1" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.28, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar2" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.08, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar3" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.88, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar4" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.68, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar5" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.48, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar6" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.28, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar7" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.08, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar8" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.88, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar9" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.68, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar10" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.48, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar11" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.28, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar12" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.08, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1Bar13" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.88, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell1DoorPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.775, 1.5, -22)
+size = Vector3(0.05, 3, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell1Rail" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.075, 1.18, -22)
+size = Vector3(2.65, 0.06, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell1DoorTop" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.25, 2.975, -22)
+size = Vector3(1, 0.05, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell1LowerBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.85, 0.21, -24.4)
+size = Vector3(0.9, 0.42, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell1LowerMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.85, 0.47, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell1UpperBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.85, 1.49, -24.4)
+size = Vector3(0.9, 0.08, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell1UpperMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.85, 1.58, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell1BunkPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.43, 0.935, -23.43)
+size = Vector3(0.06, 1.03, 0.06)
+material = SubResource("mat_metal")
+
+[node name="Cell1Toilet" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.075, 0.225, -25.125)
+size = Vector3(0.45, 0.45, 0.55)
+material = SubResource("mat_white")
+
+[node name="Cell2Bar1" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.33, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar2" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.13, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar3" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.93, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar4" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.73, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar5" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.53, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar6" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.33, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar7" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.13, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar8" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.93, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar9" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.73, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar10" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.53, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar11" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.33, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2Bar12" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.13, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell2DoorPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.975, 1.5, -22)
+size = Vector3(0.05, 3, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell2Rail" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 1.18, -22)
+size = Vector3(2.5, 0.06, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell2DoorTop" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.45, 2.975, -22)
+size = Vector3(1, 0.05, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell2LowerBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 0.21, -24.4)
+size = Vector3(0.9, 0.42, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell2LowerMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 0.47, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell2UpperBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 1.49, -24.4)
+size = Vector3(0.9, 0.08, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell2UpperMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.9, 1.58, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell2BunkPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.48, 0.935, -23.43)
+size = Vector3(0.06, 1.03, 0.06)
+material = SubResource("mat_metal")
+
+[node name="Cell2Toilet" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.275, 0.225, -25.125)
+size = Vector3(0.45, 0.45, 0.55)
+material = SubResource("mat_white")
+
+[node name="Cell3Bar1" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.53, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar2" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.33, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar3" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.13, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar4" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.93, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar5" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.73, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar6" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.53, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar7" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.33, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar8" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.13, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar9" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.93, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar10" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.73, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar11" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.53, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3Bar12" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.33, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell3DoorPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.175, 1.5, -22)
+size = Vector3(0.05, 3, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell3Rail" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.18, -22)
+size = Vector3(2.5, 0.06, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell3DoorTop" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.65, 2.975, -22)
+size = Vector3(1, 0.05, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell3LowerBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 0.21, -24.4)
+size = Vector3(0.9, 0.42, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell3LowerMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 0.47, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell3UpperBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 1.49, -24.4)
+size = Vector3(0.9, 0.08, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell3UpperMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.1, 1.58, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell3BunkPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.68, 0.935, -23.43)
+size = Vector3(0.06, 1.03, 0.06)
+material = SubResource("mat_metal")
+
+[node name="Cell3Toilet" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.475, 0.225, -25.125)
+size = Vector3(0.45, 0.45, 0.55)
+material = SubResource("mat_white")
+
+[node name="Cell4Bar1" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar2" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.47, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar3" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.67, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar4" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.87, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar5" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.07, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar6" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.27, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar7" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.47, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar8" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.67, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar9" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.87, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar10" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.07, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar11" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.27, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4Bar12" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.47, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell4DoorPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.625, 1.5, -22)
+size = Vector3(0.05, 3, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell4Rail" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 1.18, -22)
+size = Vector3(2.5, 0.06, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell4DoorTop" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.15, 2.975, -22)
+size = Vector3(1, 0.05, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell4LowerBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0.21, -24.4)
+size = Vector3(0.9, 0.42, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell4LowerMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 0.47, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell4UpperBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.49, -24.4)
+size = Vector3(0.9, 0.08, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell4UpperMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.7, 1.58, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell4BunkPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.12, 0.935, -23.43)
+size = Vector3(0.06, 1.03, 0.06)
+material = SubResource("mat_metal")
+
+[node name="Cell4Toilet" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.325, 0.225, -25.125)
+size = Vector3(0.45, 0.45, 0.55)
+material = SubResource("mat_white")
+
+[node name="Cell5Bar1" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.07, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar2" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.27, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar3" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.47, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar4" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.67, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar5" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.87, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar6" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.07, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar7" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.27, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar8" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.47, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar9" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.67, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar10" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.87, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar11" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.07, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5Bar12" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.27, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell5DoorPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.425, 1.5, -22)
+size = Vector3(0.05, 3, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell5Rail" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 1.18, -22)
+size = Vector3(2.5, 0.06, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell5DoorTop" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.95, 2.975, -22)
+size = Vector3(1, 0.05, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell5LowerBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0.21, -24.4)
+size = Vector3(0.9, 0.42, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell5LowerMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0.47, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell5UpperBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1.49, -24.4)
+size = Vector3(0.9, 0.08, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell5UpperMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1.58, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell5BunkPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.92, 0.935, -23.43)
+size = Vector3(0.06, 1.03, 0.06)
+material = SubResource("mat_metal")
+
+[node name="Cell5Toilet" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.125, 0.225, -25.125)
+size = Vector3(0.45, 0.45, 0.55)
+material = SubResource("mat_white")
+
+[node name="Cell6Bar1" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.87, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar2" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.07, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar3" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.27, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar4" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.47, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar5" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.67, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar6" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.87, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar7" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.07, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar8" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.27, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar9" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.47, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar10" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.67, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar11" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.87, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar12" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.07, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6Bar13" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.27, 1.5, -22)
+size = Vector3(0.05, 3, 0.05)
+material = SubResource("mat_metal")
+
+[node name="Cell6DoorPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.375, 1.5, -22)
+size = Vector3(0.05, 3, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell6Rail" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.075, 1.18, -22)
+size = Vector3(2.65, 0.06, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell6DoorTop" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.9, 2.975, -22)
+size = Vector3(1, 0.05, 0.1)
+material = SubResource("mat_metal")
+
+[node name="Cell6LowerBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.3, 0.21, -24.4)
+size = Vector3(0.9, 0.42, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell6LowerMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.3, 0.47, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell6UpperBunk" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.3, 1.49, -24.4)
+size = Vector3(0.9, 0.08, 2)
+material = SubResource("mat_metal")
+
+[node name="Cell6UpperMattress" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.3, 1.58, -24.4)
+size = Vector3(0.8, 0.1, 1.9)
+material = SubResource("mat_mattress")
+
+[node name="Cell6BunkPost" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.72, 0.935, -23.43)
+size = Vector3(0.06, 1.03, 0.06)
+material = SubResource("mat_metal")
+
+[node name="Cell6Toilet" type="CSGBox3D" parent="Structure/Cells"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.075, 0.225, -25.125)
+size = Vector3(0.45, 0.45, 0.55)
+material = SubResource("mat_white")
+
+[node name="DayRoom" type="CSGCombiner3D" parent="Structure"]
+
+[node name="Table1Top" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.75, -18.5)
+size = Vector3(1.6, 0.06, 0.9)
+material = SubResource("mat_metal")
+
+[node name="Table1Post" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.36, -18.5)
+size = Vector3(0.16, 0.72, 0.16)
+material = SubResource("mat_metal")
+
+[node name="Table1Stool1" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.23, -19.35)
+size = Vector3(0.36, 0.46, 0.36)
+material = SubResource("mat_metal")
+
+[node name="Table1Stool2" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.23, -17.65)
+size = Vector3(0.36, 0.46, 0.36)
+material = SubResource("mat_metal")
+
+[node name="Table2Top" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -18.5)
+size = Vector3(1.6, 0.06, 0.9)
+material = SubResource("mat_metal")
+
+[node name="Table2Post" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, -18.5)
+size = Vector3(0.16, 0.72, 0.16)
+material = SubResource("mat_metal")
+
+[node name="Table2Stool1" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, -19.35)
+size = Vector3(0.36, 0.46, 0.36)
+material = SubResource("mat_metal")
+
+[node name="Table2Stool2" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.23, -17.65)
+size = Vector3(0.36, 0.46, 0.36)
+material = SubResource("mat_metal")
+
+[node name="Table3Top" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.75, -18.5)
+size = Vector3(1.6, 0.06, 0.9)
+material = SubResource("mat_metal")
+
+[node name="Table3Post" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.36, -18.5)
+size = Vector3(0.16, 0.72, 0.16)
+material = SubResource("mat_metal")
+
+[node name="Table3Stool1" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.23, -19.35)
+size = Vector3(0.36, 0.46, 0.36)
+material = SubResource("mat_metal")
+
+[node name="Table3Stool2" type="CSGBox3D" parent="Structure/DayRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.23, -17.65)
+size = Vector3(0.36, 0.46, 0.36)
+material = SubResource("mat_metal")
+
+[node name="YardProps" type="CSGCombiner3D" parent="Structure"]
+
+[node name="PicnicTable1Top" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.76, -6)
+size = Vector3(2.2, 0.08, 0.9)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable1Base" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.36, -6)
+size = Vector3(0.4, 0.72, 1.6)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable1BenchA" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.43, -6.8)
+size = Vector3(2.2, 0.06, 0.3)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable1BenchB" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.43, -5.2)
+size = Vector3(2.2, 0.06, 0.3)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable2Top" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.76, -1)
+size = Vector3(2.2, 0.08, 0.9)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable2Base" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.36, -1)
+size = Vector3(0.4, 0.72, 1.6)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable2BenchA" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.43, -1.8)
+size = Vector3(2.2, 0.06, 0.3)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable2BenchB" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.43, -0.2)
+size = Vector3(2.2, 0.06, 0.3)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable3Top" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.76, 4)
+size = Vector3(2.2, 0.08, 0.9)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable3Base" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.36, 4)
+size = Vector3(0.4, 0.72, 1.6)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable3BenchA" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.43, 3.2)
+size = Vector3(2.2, 0.06, 0.3)
+material = SubResource("mat_concrete")
+
+[node name="PicnicTable3BenchB" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.43, 4.8)
+size = Vector3(2.2, 0.06, 0.3)
+material = SubResource("mat_concrete")
+
+[node name="PullUpPostA" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.54, 1.2, -7.84)
+size = Vector3(0.12, 2.4, 0.12)
+material = SubResource("mat_metal")
+
+[node name="PullUpPostB" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.54, 1.2, -6.16)
+size = Vector3(0.12, 2.4, 0.12)
+material = SubResource("mat_metal")
+
+[node name="PullUpBar" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.54, 2.33, -7)
+size = Vector3(0.06, 0.06, 1.8)
+material = SubResource("mat_metal")
+
+[node name="HoopPole" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1.7, 13.68)
+size = Vector3(0.16, 3.4, 0.16)
+material = SubResource("mat_metal")
+
+[node name="HoopArm" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.05, 13.43)
+size = Vector3(0.1, 0.1, 0.66)
+material = SubResource("mat_metal")
+
+[node name="Backboard" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.225, 13.03)
+size = Vector3(1.8, 1.05, 0.06)
+material = SubResource("mat_white")
+
+[node name="RimFront" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 3.04, 12.535)
+size = Vector3(0.44, 0.02, 0.03)
+material = SubResource("mat_metal")
+
+[node name="RimLeft" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.795, 3.04, 12.775)
+size = Vector3(0.03, 0.02, 0.45)
+material = SubResource("mat_metal")
+
+[node name="RimRight" type="CSGBox3D" parent="Structure/YardProps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.205, 3.04, 12.775)
+size = Vector3(0.03, 0.02, 0.45)
+material = SubResource("mat_metal")
+
+[node name="GuardTower" type="CSGCombiner3D" parent="Structure"]
+
+[node name="Leg1" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 3, 10.4)
+size = Vector3(0.24, 6, 0.24)
+material = SubResource("mat_metal")
+
+[node name="RoofPost1" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.7, 7.25, 10.1)
+size = Vector3(0.12, 2.1, 0.12)
+material = SubResource("mat_metal")
+
+[node name="Leg2" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 3, 10.4)
+size = Vector3(0.24, 6, 0.24)
+material = SubResource("mat_metal")
+
+[node name="RoofPost2" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.1, 7.25, 10.1)
+size = Vector3(0.12, 2.1, 0.12)
+material = SubResource("mat_metal")
+
+[node name="Leg3" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.4, 3, 12.4)
+size = Vector3(0.24, 6, 0.24)
+material = SubResource("mat_metal")
+
+[node name="RoofPost3" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.7, 7.25, 12.7)
+size = Vector3(0.12, 2.1, 0.12)
+material = SubResource("mat_metal")
+
+[node name="Leg4" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 3, 12.4)
+size = Vector3(0.24, 6, 0.24)
+material = SubResource("mat_metal")
+
+[node name="RoofPost4" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.1, 7.25, 12.7)
+size = Vector3(0.12, 2.1, 0.12)
+material = SubResource("mat_metal")
+
+[node name="Platform" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 6.1, 11.4)
+size = Vector3(2.8, 0.2, 2.8)
+material = SubResource("mat_concrete")
+
+[node name="ParapetN" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 6.7, 10.05)
+size = Vector3(2.8, 1, 0.1)
+material = SubResource("mat_concrete")
+
+[node name="ParapetS" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 6.7, 12.75)
+size = Vector3(2.8, 1, 0.1)
+material = SubResource("mat_concrete")
+
+[node name="ParapetW" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.75, 6.7, 11.4)
+size = Vector3(0.1, 1, 2.6)
+material = SubResource("mat_concrete")
+
+[node name="ParapetE" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.05, 6.7, 11.4)
+size = Vector3(0.1, 1, 2.6)
+material = SubResource("mat_concrete")
+
+[node name="TowerRoof" type="CSGBox3D" parent="Structure/GuardTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 8.4, 11.4)
+size = Vector3(3.2, 0.2, 3.2)
+material = SubResource("mat_concrete")
+
+[node name="Markings" type="CSGCombiner3D" parent="."]
+
+[node name="CourtBaseline" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.005, 13.16)
+size = Vector3(12, 0.01, 0.08)
+material = SubResource("mat_line")
+
+[node name="CourtHalfLine" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.005, 1.04)
+size = Vector3(12, 0.01, 0.08)
+material = SubResource("mat_line")
+
+[node name="CourtSideW" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.04, 0.005, 7.1)
+size = Vector3(0.08, 0.01, 12.2)
+material = SubResource("mat_line")
+
+[node name="CourtSideE" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.96, 0.005, 7.1)
+size = Vector3(0.08, 0.01, 12.2)
+material = SubResource("mat_line")
+
+[node name="KeyW" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.24, 0.005, 10.3)
+size = Vector3(0.08, 0.01, 5.8)
+material = SubResource("mat_line")
+
+[node name="KeyE" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.76, 0.005, 10.3)
+size = Vector3(0.08, 0.01, 5.8)
+material = SubResource("mat_line")
+
+[node name="KeyTop" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.005, 7.44)
+size = Vector3(3.6, 0.01, 0.08)
+material = SubResource("mat_line")
+
+[node name="DoorLineW" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.46, 0.005, -12.5)
+size = Vector3(0.08, 0.01, 3)
+material = SubResource("mat_line")
+
+[node name="DoorLineE" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.46, 0.005, -12.5)
+size = Vector3(0.08, 0.01, 3)
+material = SubResource("mat_line")
+
+[node name="DoorLineS" type="CSGBox3D" parent="Markings"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.005, -10.96)
+size = Vector3(5, 0.01, 0.08)
+material = SubResource("mat_line")
+
+[node name="CeilingLights" type="CSGCombiner3D" parent="."]
+
+[node name="Panel1" type="CSGBox3D" parent="CeilingLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4.47, -18.5)
+size = Vector3(1.4, 0.06, 0.3)
+material = SubResource("mat_lamp")
+
+[node name="Panel2" type="CSGBox3D" parent="CeilingLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 4.47, -18.5)
+size = Vector3(1.4, 0.06, 0.3)
+material = SubResource("mat_lamp")
+
+[node name="SpawnPoints" type="Node3D" parent="."]
+
+[node name="Spawn1" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.05, -9.5)
+
+[node name="Spawn2" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.05, -9.5)
+
+[node name="Spawn3" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.05, -9.5)
+
+[node name="Spawn4" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.05, -9.5)
+
+[node name="Spawn5" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.05, -7.5)
+
+[node name="Spawn6" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.05, -7.5)
+
+[node name="Spawn7" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.05, -7.5)
+
+[node name="Spawn8" type="Marker3D" parent="SpawnPoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.05, -7.5)
+
+[node name="Players" type="Node3D" parent="."]
+
+[node name="PlayerSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/player/player.tscn")
+spawn_path = NodePath("../Players")

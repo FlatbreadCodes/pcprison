@@ -1,0 +1,182 @@
+extends Node
+## Network (autoload): the one place that starts, joins and ends multiplayer sessions.
+##
+## How a session works:
+##   1. A server is started with host_game() (the host also plays) or as a dedicated server.
+##   2. A client calls join_game(). Once ENet connects, the client sends its game
+##      version and name to the server (_register). The server checks the version
+##      and either accepts the player or refuses them.
+##   3. Accepted players are kept in `players` (server only) and announced with
+##      player_registered. The world listens to that signal and spawns a character.
+##
+## The server (peer id 1) is the authority on all gameplay state. Clients only
+## send requests and inputs.
+
+## Client: the server accepted us and we are now in the game.
+signal joined_server
+## Any peer: the session is over (we left, lost the connection, or were refused).
+signal session_ended(reason: String)
+## Server only: a player passed the handshake and should get a character.
+signal player_registered(peer_id: int, info: Dictionary)
+## Server only: a registered player disconnected.
+signal player_left(peer_id: int)
+
+const DEFAULT_PORT := 7777
+const MAX_CLIENTS := 16
+const SERVER_ID := 1
+
+## The name this game asks to be called. The server cleans it up before using it.
+var player_name := "Inmate"
+## True when running a server with no local player.
+var dedicated := false
+## Server only: every registered player, by peer id. Each value is {"name": String}.
+var players: Dictionary = {}
+
+var _refuse_reason := ""
+
+
+func _ready() -> void:
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected_to_server)
+	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.server_disconnected.connect(_on_server_disconnected)
+
+
+## The game version from Project Settings. Server and client must match exactly,
+## so every server runs the same map, rules and code.
+func game_version() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "0"))
+
+
+func is_in_session() -> bool:
+	return not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer)
+
+
+## Starts a server. If as_dedicated is false, this game also plays as peer 1.
+func host_game(port: int, as_dedicated := false) -> Error:
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(port, MAX_CLIENTS)
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = peer
+	dedicated = as_dedicated
+	players.clear()
+	_refuse_reason = ""
+	if not dedicated:
+		_add_player(SERVER_ID, player_name)
+	print("[Network] Server started on port %d%s." % [port, " (dedicated)" if dedicated else ""])
+	return OK
+
+
+## Connects to a server. Success or failure is reported later through
+## joined_server or session_ended.
+func join_game(address: String, port: int) -> Error:
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(address, port)
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = peer
+	dedicated = false
+	players.clear()
+	_refuse_reason = ""
+	print("[Network] Connecting to %s:%d..." % [address, port])
+	return OK
+
+
+## Ends the session (closing the server if we are hosting) and goes offline.
+func leave_game(reason := "") -> void:
+	if not is_in_session():
+		return
+	multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	players.clear()
+	dedicated = false
+	print("[Network] Session ended. %s" % reason)
+	session_ended.emit(reason)
+
+
+## Round-trip time to the server in milliseconds, or -1 if unknown (or we are the server).
+func ping_ms() -> int:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer == null or multiplayer.is_server():
+		return -1
+	var server := peer.get_peer(SERVER_ID)
+	if server == null:
+		return -1
+	return int(server.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME))
+
+
+## Turns whatever a player typed into a safe display name.
+static func clean_name(raw: Variant) -> String:
+	var text := str(raw) if typeof(raw) == TYPE_STRING else ""
+	var regex := RegEx.create_from_string("[^A-Za-z0-9 _\\-]")
+	text = regex.sub(text, "", true).strip_edges().left(16)
+	return text if text.length() >= 2 else "Inmate"
+
+
+# --- Handshake ---------------------------------------------------------------
+
+func _on_connected_to_server() -> void:
+	_register.rpc_id(SERVER_ID, game_version(), player_name)
+
+
+## Client -> server: "here is my version and the name I'd like".
+@rpc("any_peer", "call_remote", "reliable")
+func _register(version: Variant, requested_name: Variant) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if players.has(id):
+		return
+	if typeof(version) != TYPE_STRING or version != game_version():
+		_refuse(id, "Version mismatch: the server runs %s, you run %s." % [game_version(), str(version)])
+		return
+	_add_player(id, requested_name)
+	_accepted.rpc_id(id)
+
+
+## Server -> client: "you're in".
+@rpc("authority", "call_remote", "reliable")
+func _accepted() -> void:
+	print("[Network] Joined the server as peer %d." % multiplayer.get_unique_id())
+	joined_server.emit()
+
+
+## Server -> client: "you can't join, and here's why". The server then disconnects them.
+@rpc("authority", "call_remote", "reliable")
+func _refused(reason: String) -> void:
+	_refuse_reason = reason
+
+
+func _refuse(id: int, reason: String) -> void:
+	print("[Network] Refused peer %d: %s" % [id, reason])
+	_refused.rpc_id(id, reason)
+	# Give the message a moment to arrive before cutting the connection.
+	await get_tree().create_timer(0.5).timeout
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer and id in multiplayer.get_peers():
+		peer.disconnect_peer(id)
+
+
+func _add_player(id: int, requested_name: Variant) -> void:
+	var info := {"name": clean_name(requested_name)}
+	players[id] = info
+	print("[Network] Player %d registered as '%s'." % [id, info.name])
+	player_registered.emit(id, info)
+
+
+# --- Disconnections ----------------------------------------------------------
+
+func _on_peer_disconnected(id: int) -> void:
+	if multiplayer.is_server() and players.erase(id):
+		print("[Network] Player %d left." % id)
+		player_left.emit(id)
+
+
+func _on_connection_failed() -> void:
+	leave_game("Could not connect to the server.")
+
+
+func _on_server_disconnected() -> void:
+	var reason := _refuse_reason if _refuse_reason != "" else "Lost connection to the server."
+	leave_game(reason)

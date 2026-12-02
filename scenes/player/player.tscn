@@ -1,0 +1,121 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scenes/player/player_input.gd" id="2_input"]
+
+[sub_resource type="CapsuleShape3D" id="shape_body"]
+radius = 0.3
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="mat_jumpsuit"]
+albedo_color = Color(0.86, 0.38, 0.1, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="mat_skin"]
+albedo_color = Color(0.72, 0.53, 0.4, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="mat_dark"]
+albedo_color = Color(0.12, 0.11, 0.1, 1)
+
+[sub_resource type="CapsuleMesh" id="mesh_body"]
+material = SubResource("mat_jumpsuit")
+radius = 0.27
+height = 1.36
+radial_segments = 12
+rings = 4
+
+[sub_resource type="SphereMesh" id="mesh_head"]
+material = SubResource("mat_skin")
+radius = 0.15
+height = 0.3
+radial_segments = 12
+rings = 6
+
+[sub_resource type="BoxMesh" id="mesh_brow"]
+material = SubResource("mat_dark")
+size = Vector3(0.18, 0.04, 0.05)
+
+[sub_resource type="SphereShape3D" id="shape_camera"]
+radius = 0.2
+
+[sub_resource type="SceneReplicationConfig" id="state_config"]
+properties/0/path = NodePath(".:sync_position")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:sync_yaw")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:display_name")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+
+[sub_resource type="SceneReplicationConfig" id="input_config"]
+properties/0/path = NodePath(".:move")
+properties/0/spawn = false
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:sprint")
+properties/1/spawn = false
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:cam_yaw")
+properties/2/spawn = false
+properties/2/replication_mode = 1
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 3
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape_body")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Body" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.74, 0)
+mesh = SubResource("mesh_body")
+
+[node name="Head" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+mesh = SubResource("mesh_head")
+
+[node name="Brow" type="MeshInstance3D" parent="Model"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.64, -0.13)
+mesh = SubResource("mesh_brow")
+
+[node name="NameLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 0)
+pixel_size = 0.004
+billboard = 1
+font_size = 48
+outline_size = 10
+text = "Inmate"
+
+[node name="CameraRig" type="Node3D" parent="."]
+top_level = true
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.955, 0.296, 0, -0.296, 0.955, 0, 0, 0)
+collision_mask = 1
+shape = SubResource("shape_camera")
+spring_length = 3.6
+margin = 0.1
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig/SpringArm3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, 0)
+fov = 70.0
+near = 0.05
+far = 200.0
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+root_path = NodePath("..")
+replication_interval = 0.033
+replication_config = SubResource("state_config")
+
+[node name="PlayerInput" type="MultiplayerSynchronizer" parent="."]
+root_path = NodePath(".")
+replication_interval = 0.016
+public_visibility = false
+replication_config = SubResource("input_config")
+script = ExtResource("2_input")

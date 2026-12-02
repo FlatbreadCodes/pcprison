@@ -1,0 +1,107 @@
+extends Node
+## Main: the root of the game. Shows the menu, starts sessions, and holds the level.
+##
+## The server puts the world scene into $Level. $LevelSpawner (a MultiplayerSpawner)
+## then creates the same world on every client, including clients that join later.
+
+const WORLD_SCENE := preload("res://scenes/world/test_yard.tscn")
+
+@onready var level: Node3D = $Level
+@onready var menu: Control = $UI/MainMenu
+@onready var hud: Control = $UI/Hud
+
+
+func _ready() -> void:
+	Network.joined_server.connect(_on_joined_server)
+	Network.session_ended.connect(_on_session_ended)
+	menu.host_requested.connect(_on_host_requested)
+	menu.join_requested.connect(_on_join_requested)
+	hud.leave_requested.connect(func() -> void: Network.leave_game("You left the session."))
+	_show_menu("")
+	_apply_command_line()
+
+
+func _on_host_requested(port: int) -> void:
+	_start_server(port, false)
+
+
+func _on_join_requested(address: String, port: int) -> void:
+	var err := Network.join_game(address, port)
+	if err != OK:
+		menu.show_status("Could not start connecting (%s)." % error_string(err), true)
+		return
+	menu.show_status("Connecting to %s:%d..." % [address, port], false)
+	menu.set_busy(true)
+
+
+func _start_server(port: int, dedicated: bool) -> void:
+	var err := Network.host_game(port, dedicated)
+	if err != OK:
+		var msg := "Could not host on port %d (%s). Is another server already using it?" % [port, error_string(err)]
+		menu.show_status(msg, true)
+		push_error(msg)
+		return
+	_clear_level()
+	level.add_child(WORLD_SCENE.instantiate())
+	if dedicated:
+		menu.hide()
+		hud.hide()
+		Engine.max_fps = 60  # A dedicated server has nothing to draw; don't spin the CPU.
+	else:
+		_show_game("Hosting on port %d" % port)
+
+
+func _on_joined_server() -> void:
+	_show_game("Connected")
+
+
+func _on_session_ended(reason: String) -> void:
+	_clear_level()
+	_show_menu(reason)
+
+
+func _show_game(role: String) -> void:
+	menu.hide()
+	hud.role_text = role
+	hud.show()
+
+
+func _show_menu(message: String) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.hide()
+	menu.show()
+	menu.set_busy(false)
+	menu.show_status(message, message != "")
+
+
+func _clear_level() -> void:
+	for child in level.get_children():
+		level.remove_child(child)
+		child.queue_free()
+
+
+## Optional launch arguments, handy for testing (see README.md):
+##   --server          run a dedicated server (no player). Also used when the game runs headless.
+##   --host            host and play straight away
+##   --join=ADDRESS    join straight away
+##   --port=NUMBER     port to host on or join (default 7777)
+##   --name=NAME       your player name
+func _apply_command_line() -> void:
+	var args := {}
+	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
+		if arg.begins_with("--"):
+			var parts: PackedStringArray = arg.substr(2).split("=", true, 1)
+			args[parts[0]] = parts[1] if parts.size() > 1 else ""
+	var port := int(args.get("port", Network.DEFAULT_PORT))
+	if args.has("name"):
+		Network.player_name = Network.clean_name(args["name"])
+		menu.set_player_name(Network.player_name)
+	var headless := DisplayServer.get_name() == "headless"
+	if args.has("join"):
+		var address: String = args["join"] if args["join"] != "" else "127.0.0.1"
+		menu.set_address(address, port)
+		_on_join_requested(address, port)
+	elif args.has("server") or headless:
+		_start_server(port, true)
+	elif args.has("host"):
+		_start_server(port, false)
