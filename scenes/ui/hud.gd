@@ -27,6 +27,7 @@ const PROMPT_RANGE := 2.6
 const CLOSING_SECONDS := 3.0
 
 var _prompt_npc: Node3D = null
+var _prompt_door: Node3D = null
 var _closing_until := 0.0
 
 
@@ -72,6 +73,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("interact") and _prompt_npc:
 		talk.talk(_prompt_npc.npc_id)
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("interact") and _prompt_door and _local_role() == "officer":
+		_prompt_door.request_toggle()
+		get_viewport().set_input_as_handled()
 
 
 func _interactions() -> Node:
@@ -100,10 +104,41 @@ func _update_talk() -> void:
 	else:
 		talk_panel.visible = false
 	_prompt_npc = _nearest_npc()
-	prompt_label.visible = _prompt_npc != null and not talk_panel.visible
+	_prompt_door = null if _prompt_npc else _nearest_door()
+	prompt_label.visible = (_prompt_npc != null or _prompt_door != null) and not talk_panel.visible
 	if _prompt_npc:
 		var npc_name: String = _prompt_npc.def.display_name() if _prompt_npc.def else String(_prompt_npc.npc_id)
 		prompt_label.text = ("%s is asleep" if _prompt_npc.pose == &"sleep" else "[E]  Talk to %s") % npc_name
+	elif _prompt_door:
+		if _local_role() == "officer":
+			prompt_label.text = "[E]  %s the %s" % ["Shut" if _prompt_door.open else "Open", _prompt_door.display_name.to_lower()]
+		else:
+			prompt_label.visible = not _prompt_door.open
+			prompt_label.text = "The %s is locked" % _prompt_door.display_name.to_lower()
+
+
+func _local_player() -> Node3D:
+	for player in get_tree().get_nodes_in_group("players"):
+		if player.is_local():
+			return player
+	return null
+
+
+func _local_role() -> String:
+	var me := _local_player()
+	return me.role if me else ""
+
+
+func _nearest_door() -> Node3D:
+	var me := _local_player()
+	if me == null:
+		return null
+	for door: Node3D in get_tree().get_nodes_in_group("doors"):
+		# Measured from the doorway, not from where the open door slid to.
+		var doorway: Vector3 = door.doorway()
+		if Vector2(doorway.x - me.global_position.x, doorway.z - me.global_position.z).length() < PROMPT_RANGE:
+			return door
+	return null
 
 
 func _nearest_npc() -> Node3D:

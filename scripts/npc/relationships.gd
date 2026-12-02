@@ -16,6 +16,8 @@ var _reputation := {}    # npc id -> starting reputation (drives default respect
 var _seed := {}          # pair key -> Vector2i(affinity, respect)
 var _hidden := {}        # pair key -> true
 var _delta := {}         # pair key -> Vector2i(affinity, respect), changes during play
+## Goes up on every change (lets the director skip recalculating attitudes).
+var version := 0
 
 
 func _init(roster: Roster) -> void:
@@ -65,6 +67,7 @@ func is_hidden(a: StringName, b: StringName) -> bool:
 
 func change(a: StringName, b: StringName, affinity_change: int, respect_change: int) -> void:
 	var k := key(a, b)
+	version += 1
 	var d: Vector2i = _delta.get(k, Vector2i.ZERO) + Vector2i(affinity_change, respect_change)
 	d = d.clamp(Vector2i(-LIMIT * 2, -LIMIT * 2), Vector2i(LIMIT * 2, LIMIT * 2))
 	if d == Vector2i.ZERO:

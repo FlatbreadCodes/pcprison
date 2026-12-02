@@ -49,6 +49,10 @@ static func inmate_reaction(def: NpcDefinition, attitude: float, familiar: bool,
 
 
 const NODS := ["*nods at %s*", "Hey.", "%s.", "*raises a hand*", "Alright."]
+## Nods by temperament (see temperament()).
+const NODS_TOUGH := ["*jerks his chin at %s*", "Yeah.", "*grunts*", "*stares, then nods*"]
+const NODS_NERVOUS := ["*glances away*", "H-hey.", "*nods quickly*", "*steps aside for %s*"]
+const NODS_WARM := ["Hey, %s.", "*nods at %s*", "Alright, %s?", "*waves at %s*"]
 const WARM := ["%s! Good to see you.", "There you are, %s.", "Hey, %s. You good?"]
 const WATCHES := ["*watches %s*", "*keeps an eye on %s*", "*sizes up %s*"]
 const HOSTILE_LINES := ["What are you looking at, %s?", "Keep walking, %s.", "You got a problem, %s?"]
@@ -56,24 +60,64 @@ const TO_OFFICER := ["Officer.", "*looks away*", "Evening, boss.", "*nods*"]
 const OFFICER_TO_OFFICER := ["Officer %s.", "*nods to %s*", "All quiet, %s."]
 const OFFICER_TO_INMATE := ["*keeps an eye on %s*", "Move along, %s.", "*watches %s*"]
 const OFFICER_FRIENDLY := ["Evening, %s.", "*nods at %s*"]
+## An officer seeing an inmate they've had trouble with before.
+const OFFICER_REPEAT := ["You again, %s.", "*eyes %s* I remember you.", "Keep it clean today, %s."]
 
 
-static func pick(lines: Array, def: NpcDefinition, day: int, minute: int, salt: String) -> String:
-	return lines[int(Brain.roll(def.id, day, minute, salt) * lines.size()) % lines.size()]
+## Picks a line (the same choice for the same NPC, day, time and salt), skipping
+## any the NPC said recently so they don't repeat themselves straight away.
+## A rough temperament from personality, used to vary small talk.
+static func temperament(def: NpcDefinition) -> String:
+	if def.trait01(&"aggression") >= 0.7:
+		return "tough"
+	if def.trait01(&"fear") >= 0.7:
+		return "nervous"
+	if def.trait01(&"loyalty") >= 0.6 and def.trait01(&"aggression") < 0.5:
+		return "warm"
+	return "calm"
+
+
+static func nods(def: NpcDefinition) -> Array:
+	match temperament(def):
+		"tough":
+			return NODS_TOUGH
+		"nervous":
+			return NODS_NERVOUS
+		"warm":
+			return NODS_WARM
+	return NODS
+
+
+static func pick(lines: Array, def: NpcDefinition, day: int, minute: int, salt: String, recent: Array = []) -> String:
+	var start := int(Brain.roll(def.id, day, minute, salt) * lines.size()) % lines.size()
+	for step in lines.size():
+		var line: String = lines[(start + step) % lines.size()]
+		if line not in recent:
+			return line
+	return lines[start]
 
 
 # --- Officers ------------------------------------------------------------------
 
 ## What an officer says about suspicious behaviour, or "" if they let it go.
 ## Kinds: "restricted" (staff areas), "after_lock_in", "running".
-static func officer_callout(def: NpcDefinition, kind: String, affinity: int) -> String:
+## A repeat offender (two or more incidents on record) loses the benefit of the doubt.
+static func officer_callout(def: NpcDefinition, kind: String, affinity: int, repeat_offender := false) -> String:
 	match def.rule_attitude:
 		NpcDefinition.RuleAttitude.LENIENT:
-			if kind == "running":
+			if kind == "running" and not repeat_offender:
 				return ""
 		NpcDefinition.RuleAttitude.CORRUPTIBLE:
-			if affinity >= 20:
+			if affinity >= 20 and not repeat_offender:
 				return "*looks the other way*"
+	if repeat_offender:
+		match kind:
+			"restricted":
+				return "%s. Staff area, again. I'm writing it up."
+			"after_lock_in":
+				return "%s! Lock-in. Again. You're on my list."
+			"running":
+				return "I told you before, %s. Walk."
 	match kind:
 		"restricted":
 			return "Hey! %s, staff area. Back off."
@@ -101,24 +145,55 @@ static func options_for(npc_is_officer: bool, player_role: String) -> Array:
 	return [["greet", "Greet"], ["whats_up", "What's going on?"], ["who_runs", "Who runs things here?"], ["respect", "Show respect"], ["mouth_off", "Mouth off"], ["leave", "Leave"]]
 
 
-## The NPC's opening line when a player starts talking.
-static func opening(def: NpcDefinition, attitude: float, player_role: String, busy: Busy) -> String:
+## The NPC's opening line when a player starts talking. `doing` is their
+## activity, so busy NPCs say what they're busy with.
+static func opening(def: NpcDefinition, attitude: float, player_role: String, busy: Busy, doing: StringName = &"") -> String:
 	if busy == Busy.BUSY:
 		if def.is_officer():
 			return "On my rounds. Catch me at the desk."
+		if doing == &"meal":
+			return "I'm eating, %s. Make it quick." if attitude >= 0 else "I'm eating."
+		if doing in [&"work_yard", &"work_orderly"]:
+			return "Working here. What is it?" if attitude >= 0 else "Can't you see I'm working?"
 		return "Not now, I'm busy." if def.trait01(&"aggression") > 0.5 else "Can it wait? I'm in the middle of something."
 	if def.is_officer():
 		return "Officer." if player_role == "officer" else ("What do you need, %s?" if attitude >= 0 else "Make it quick, %s.")
 	if player_role == "officer":
 		return "Yes, officer?" if def.trait01(&"fear") > 0.5 else "What, boss?"
 	if attitude >= FRIENDLY:
-		return "Hey, %s. What's up?"
+		return "Hey, %s. What's up?" if temperament(def) != "tough" else "%s. What do you need?"
 	if attitude <= HOSTILE:
 		return "What do you want, %s?"
-	return "Yeah?" if def.trait01(&"aggression") > 0.6 else "Can I help you?"
+	match temperament(def):
+		"tough":
+			return "Yeah?"
+		"nervous":
+			return "Um... yeah?"
+		"warm":
+			return "Hey. What's up?"
+	return "Can I help you?"
 
 
-static func greeting(def: NpcDefinition, attitude: float, first_time: bool, player_role := "inmate") -> String:
+## Whether busy NPCs give a short exchange (greet and go) instead of brushing you off.
+static func short_exchange_ok(doing: StringName, attitude: float) -> bool:
+	return attitude >= 0 and doing in [&"meal", &"work_yard", &"work_orderly"]
+
+
+## Leaving a conversation because they have somewhere to be.
+static func dismissal(def: NpcDefinition, next_activity: StringName, attitude: float) -> String:
+	var where := Brain.label(next_activity).to_lower()
+	if def.is_officer():
+		return "Duty calls. Carry on, %s."
+	if next_activity == &"count":
+		return "Count's on. Gotta go."
+	if next_activity in [&"meal", &"sleep"]:
+		return "That's %s. Later, %%s." % ("chow" if next_activity == &"meal" else "lock-in") if attitude >= 0 else "I'm out."
+	return ("Gotta go, %%s. %s." % where.capitalize()) if attitude >= 0 else "We're done here."
+
+
+static func greeting(def: NpcDefinition, attitude: float, first_time: bool, player_role := "inmate", times_met := 1, grudge := false) -> String:
+	if grudge:
+		return "You've got some nerve, %s." if def.trait01(&"aggression") >= 0.5 else "...Hello."
 	if first_time:
 		if def.is_officer():
 			if player_role == "officer":
@@ -127,6 +202,8 @@ static func greeting(def: NpcDefinition, attitude: float, first_time: bool, play
 		if attitude <= HOSTILE:
 			return "I know who you're friends with. We'll see."
 		return "%s, huh? %s. Everybody calls me %s." % ["%s", def.first_name, def.nickname if def.nickname != "" else def.first_name]
+	if times_met >= 3 and attitude >= 0:
+		return "Back again, %s. Starting to feel like a regular." if temperament(def) != "tough" else "You again, %s. Alright."
 	if attitude >= FRIENDLY:
 		return "Good to see you again, %s."
 	return "Yeah, hello again."
@@ -157,9 +234,11 @@ static func whats_up(def: NpcDefinition, activity: StringName, rival_name: Strin
 	return "%s Quiet day." % doing
 
 
-static func respect_reply(def: NpcDefinition, already_today: bool) -> String:
+static func respect_reply(def: NpcDefinition, already_today: bool, grudge := false) -> String:
 	if already_today:
 		return "Yeah, you said that already."
+	if grudge:
+		return "Words are cheap, %s. I haven't forgotten."
 	if def.gang_rank == NpcDefinition.GangRank.LEADER:
 		return "Respect is earned. But I'll remember it."
 	return "Appreciate that, %s." if def.trait01(&"aggression") < 0.6 else "...Alright. Respect."
@@ -179,6 +258,18 @@ static func mouth_off_reply(def: NpcDefinition, attitude: float) -> Array:
 	if def.trait01(&"fear") >= 0.7:
 		return ["...Whatever you say.", false]
 	return ["You'll regret that, %s.", false]
+
+
+## Asked the same thing again straight away.
+static func already_said(def: NpcDefinition) -> String:
+	match temperament(def):
+		"tough":
+			return "You deaf? I just told you."
+		"nervous":
+			return "I... I already said."
+		"warm":
+			return "Like I said, %s."
+	return "I just told you."
 
 
 static func all_good(def: NpcDefinition) -> String:

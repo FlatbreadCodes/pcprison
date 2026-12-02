@@ -42,7 +42,8 @@ func _ready() -> void:
 	add_to_group("npc_interactions")
 	set_process(multiplayer.is_server())
 	if multiplayer.is_server():
-		Network.player_left.connect(func(peer: int) -> void: _conversations.erase(peer))
+		Network.player_left.connect(func(peer: int) -> void: _end(peer, ""))
+		director.conversation_dismissed.connect(_on_dismissed)
 
 
 # --- Called by this game's HUD ---------------------------------------------------
@@ -79,6 +80,7 @@ func _request_talk(npc_id: Variant) -> void:
 		return
 	var id := _next_id
 	_next_id += 1
+	mind.talking_to = player
 	_conversations[peer] = {"id": id, "npc": mind.id, "options": result.options, "time": _now()}
 	_show.rpc_id(peer, id, mind.id, mind.def.display_name(), result.line, result.options)
 
@@ -108,6 +110,7 @@ func _choose(conversation_id: Variant, option_id: Variant) -> void:
 		conversation.options = conversation.options.filter(func(o: Array) -> bool: return o[0] != "greet")
 	if result.end:
 		_conversations.erase(peer)
+		director.end_conversation(mind)
 		_close.rpc_id(peer, conversation.id, result.line)
 		return
 	conversation.time = _now()
@@ -128,6 +131,16 @@ func _process(delta: float) -> void:
 			_conversations.erase(peer)
 		elif player.global_position.distance_to(mind.position) > WALK_AWAY_RANGE or _now() - conversation.time > IDLE_TIMEOUT:
 			_end(peer, "")
+
+
+## The NPC ended it themselves (they had somewhere to be).
+func _on_dismissed(npc_id: StringName, line: String) -> void:
+	for peer in _conversations.keys():
+		if _conversations[peer].npc == npc_id:
+			var conversation: Dictionary = _conversations[peer]
+			_conversations.erase(peer)
+			if peer == multiplayer.get_unique_id() or peer in multiplayer.get_peers():
+				_close.rpc_id(peer, conversation.id, line)
 
 
 func _end(peer: int, line: String) -> void:

@@ -30,6 +30,8 @@ var present := true
 ## What the NPC last said, and a counter so a repeated line shows again.
 var say_text := ""
 var say_seq := 0
+## What the NPC is paying attention to, e.g. "Watching Jon" (shown with F3).
+var attention := ""
 
 const SPEECH_SECONDS := 5.0
 var _shown_seq := 0
@@ -65,6 +67,7 @@ func show_state(mind: RefCounted) -> void:
 	present = mind.present
 	say_text = mind.say_text
 	say_seq = mind.say_seq
+	attention = mind.attention_text
 
 
 func _process(delta: float) -> void:
@@ -82,7 +85,8 @@ func _process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, sync_yaw, weight)
 	_show_pose()
 	_show_speech()
-	label.text = def.display_name() + ("\n" + Brain.label(activity) if show_details else "")
+	var details := Brain.label(activity) + ("  ·  " + attention if attention != "" else "")
+	label.text = def.display_name() + ("\n" + details if show_details else "")
 
 
 ## Poses come from the shared humanoid model. Standing and walking are worked

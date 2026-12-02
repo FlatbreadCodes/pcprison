@@ -35,6 +35,12 @@ const TALK_SECONDS := 20.0
 const VISIT_SECONDS := 8.0
 ## How close an NPC stops when walking up to a player (metres).
 const VISIT_DISTANCE := 1.3
+## How much a grudge (two or more insults) lowers an NPC's attitude, for good.
+const GRUDGE_DISTRUST := 15.0
+## Familiarity: greetings count once per prison day; from this many days on,
+## each adds a little liking, up to FAMILIAR_CAP.
+const FAMILIAR_DAYS := 3
+const FAMILIAR_CAP := 15
 const REVIEW_MINUTES := 60      # how often NPCs reconsider in free time (prison minutes)
 ## Crossing these affinity lines is memorable (rival gangs start at -40, so -60 means it got personal).
 const CLOSE_AT := 50
@@ -61,6 +67,7 @@ var _save_name := "default"
 var _nav_map: RID
 var _awareness: Awareness
 var _awareness_timer := 0.0
+var _attitude_cache := {}       # identity -> Array per NPC of [version stamp, attitude]
 var _block_min := Vector3.ZERO  # cell block area (Spots/zone_cellblock)
 var _block_max := Vector3.ZERO
 
@@ -68,6 +75,12 @@ var _block_max := Vector3.ZERO
 @onready var world: Node3D = owner
 @onready var npcs_root: Node3D = owner.get_node("Npcs")
 @onready var players_root: Node3D = owner.get_node("Players")
+@onready var entrance_door: Node = owner.get_node_or_null("EntranceDoor")
+
+## The entrance door shuts for lock-in once every inmate is inside the cell block
+## (or at this time at the latest), and opens at wake-up.
+const DOOR_SHUT_BY := 22 * 60 + 45
+var _door_should_shut := false
 
 
 func _ready() -> void:
@@ -102,10 +115,12 @@ func _ready() -> void:
 
 	var now := int(clock.total_minutes)
 	_block = schedule.block_at(now % 1440)
+	_door_should_shut = _block.kind == ScheduleBlock.Kind.LOCK_IN
 	_rebuild_members()
 	for mind in minds:
 		_plan(mind, now)
 	clock.minute_passed.connect(_on_minute)
+	Network.player_departed.connect(_on_player_departed)
 	Network.player_registered.connect(func(_id: int, _info: Dictionary) -> void: _sync_bodies.call_deferred())
 	Network.player_left.connect(func(_id: int) -> void: _sync_bodies.call_deferred())
 	_sync_bodies.call_deferred()
@@ -203,6 +218,10 @@ func _on_minute(minute: int) -> void:
 	if block != _block:
 		_social_update(minute / 1440 + 1)
 		_block = block
+		_door_should_shut = block.kind == ScheduleBlock.Kind.LOCK_IN
+		if block.kind == ScheduleBlock.Kind.WAKE_UP and entrance_door:
+			entrance_door.set_open(true)
+			print("[World] Wake-up: cell block door opened at %s." % clock.time_text())
 		_rebuild_members()
 		for mind in minds:
 			_plan(mind, minute)
@@ -217,14 +236,45 @@ func _on_minute(minute: int) -> void:
 			elif not block.mandatory and minute >= mind.next_review:
 				_plan(mind, minute)
 
+	_update_door(minute)
 	for mind in minds:
 		if mind.pending != &"" and minute >= mind.start_at:
 			var next: StringName = mind.pending
 			mind.pending = &""
+			if mind.talking_to != null:
+				_dismiss(mind, next)
 			_begin(mind, next)
 		elif Brain.ACTIVITIES.get(mind.activity, {}).get("route", false) and not mind.is_moving() and minute >= mind.wait_until:
-			mind.route_index = (mind.route_index + 1) % mind.route.size()
+			mind.route_index = _next_route_stop(mind)
 			_go_to(mind, _spots[mind.route[mind.route_index]].position)
+
+
+## Shuts the entrance door for lock-in once nobody who belongs inside is still out.
+func _update_door(minute: int) -> void:
+	if not _door_should_shut or entrance_door == null or not entrance_door.open:
+		return
+	if minute % 1440 < DOOR_SHUT_BY:
+		for mind in minds:
+			var belongs_inside: bool = not mind.def.is_officer() or mind.on_duty
+			if mind.present and belongs_inside and not in_cell_block(mind.position):
+				return
+	entrance_door.set_open(false)
+	_door_should_shut = false
+	print("[World] Lock-in: cell block door shut at %s." % clock.time_text())
+
+
+func door_shut() -> bool:
+	return entrance_door != null and not entrance_door.open
+
+
+## The next stop on a route, skipping stops outside the cell block while its door is shut.
+func _next_route_stop(mind: NpcState) -> int:
+	var i := mind.route_index
+	for step in mind.route.size():
+		i = (i + 1) % mind.route.size()
+		if not door_shut() or in_cell_block(_spots[mind.route[i]].position):
+			return i
+	return mind.route_index
 
 
 ## Decides what an NPC should do now, and when they'll get going.
@@ -547,9 +597,32 @@ func _in_a_cell(pos: Vector3) -> bool:
 
 ## How an NPC feels about a player: their own relationship, plus how their gang
 ## mates feel about the player, minus how friendly the player is with the rival
-## gang. Independents only go by their own relationship.
+## gang, minus lasting distrust (a grudge). Independents only go by their own
+## relationship. Cached until a relationship or memory changes.
 func player_attitude(mind: NpcState, identity: String) -> float:
+	var stamp := relationships.version * 100000 + _memory_version()
+	var cached: Array = _attitude_cache.get(identity, [])
+	if cached.size() == minds.size() and cached[minds.find(mind)] != null and cached[minds.find(mind)][0] == stamp:
+		return cached[minds.find(mind)][1]
+	var value := _attitude(mind, identity)
+	if cached.size() != minds.size():
+		cached.resize(minds.size())
+		_attitude_cache[identity] = cached
+	cached[minds.find(mind)] = [stamp, value]
+	return value
+
+
+func _memory_version() -> int:
+	var total := 0
+	for m in minds:
+		total += m.version
+	return total
+
+
+func _attitude(mind: NpcState, identity: String) -> float:
 	var attitude := float(relationships.affinity(mind.id, identity))
+	if not mind.last_memory(&"grudge", identity).is_empty():
+		attitude -= GRUDGE_DISTRUST
 	if mind.def.gang == &"" or mind.def.is_officer():
 		return attitude
 	var mates := 0.0
@@ -590,39 +663,97 @@ func _can_visit(mind: NpcState) -> bool:
 	return busy_level(mind) == Dialogue.Busy.FREE and not _block.mandatory and not mind.def.is_officer()
 
 
-## Called by npc_awareness.gd when a player newly comes near an NPC.
-func react_to_player(mind: NpcState, player: Node3D) -> void:
+## Called by npc_awareness.gd when an NPC first sees a player (in range, in
+## view, not behind a wall). Returns the Dialogue.Reaction it chose, which sets
+## the NPC's awareness state (NOD/IGNORE = noticed, WATCH = watching,
+## APPROACH/CONFRONT = engaging).
+func react_to_player(mind: NpcState, player: Node3D) -> int:
 	var minute := int(clock.total_minutes)
 	var day: int = clock.day()
 	var attitude := player_attitude(mind, player.identity)
 	if mind.def.is_officer():
-		var lines: Array = Dialogue.OFFICER_TO_OFFICER if player.role == "officer" else (Dialogue.OFFICER_FRIENDLY if attitude >= Dialogue.FRIENDLY else Dialogue.OFFICER_TO_INMATE)
-		say(mind, Dialogue.pick(lines, mind.def, day, minute, player.identity), player)
+		var reaction := Dialogue.Reaction.NOD
+		var lines: Array = Dialogue.OFFICER_TO_OFFICER
+		if player.role == "inmate":
+			# Known troublemakers get watched; people they like get a nod.
+			var offender := incident_count(mind, player.identity) > 0
+			reaction = Dialogue.Reaction.WATCH if offender or attitude < Dialogue.FRIENDLY else Dialogue.Reaction.NOD
+			lines = Dialogue.OFFICER_REPEAT if offender else (Dialogue.OFFICER_FRIENDLY if reaction == Dialogue.Reaction.NOD else Dialogue.OFFICER_TO_INMATE)
+		say(mind, Dialogue.pick(lines, mind.def, day, minute, player.identity, mind.recent_lines), player)
 		face(mind, player, GLANCE_SECONDS)
-		return
+		print("[Aware] %s notices %s (%s, attitude %d): %s" % [mind.id, player.display_name, player.role, int(attitude), Dialogue.Reaction.keys()[reaction]])
+		return reaction
 	var busy := busy_level(mind)
 	var reaction := Dialogue.inmate_reaction(mind.def, attitude, is_familiar(mind, player.identity), busy, player.role, day, minute)
 	match reaction:
 		Dialogue.Reaction.NOD:
-			say(mind, Dialogue.pick(Dialogue.TO_OFFICER if player.role == "officer" else Dialogue.NODS, mind.def, day, minute, player.identity), player)
+			say(mind, Dialogue.pick(Dialogue.TO_OFFICER if player.role == "officer" else Dialogue.nods(mind.def), mind.def, day, minute, player.identity, mind.recent_lines), player)
 			face(mind, player, GLANCE_SECONDS)
 		Dialogue.Reaction.WATCH:
-			say(mind, Dialogue.pick(Dialogue.WATCHES, mind.def, day, minute, player.identity), player)
+			say(mind, Dialogue.pick(Dialogue.WATCHES, mind.def, day, minute, player.identity, mind.recent_lines), player)
 			face(mind, player, WATCH_SECONDS)
 		Dialogue.Reaction.APPROACH, Dialogue.Reaction.CONFRONT:
 			var kind := &"greet" if reaction == Dialogue.Reaction.APPROACH else &"confront"
 			if _can_visit(mind):
 				_visit(mind, player, kind)
 			else:
-				say(mind, Dialogue.pick(Dialogue.WARM if kind == &"greet" else Dialogue.HOSTILE_LINES, mind.def, day, minute, player.identity), player)
+				say(mind, Dialogue.pick(Dialogue.WARM if kind == &"greet" else Dialogue.HOSTILE_LINES, mind.def, day, minute, player.identity, mind.recent_lines), player)
 				face(mind, player, WATCH_SECONDS)
+				reaction = Dialogue.Reaction.WATCH
 	print("[Aware] %s notices %s (%s, attitude %d): %s" % [mind.id, player.display_name, player.role, int(attitude), Dialogue.Reaction.keys()[reaction]])
+	return reaction
+
+
+## How long an NPC keeps watching a player (real seconds): the sharp and the
+## wary watch longer, so do people who dislike them; officers watch longer
+## still, and longest after an incident or with a known offender.
+func watch_span(mind: NpcState, player: Node3D, incident: bool) -> float:
+	var d := mind.def
+	if d.is_officer():
+		return 8.0 + 12.0 * d.trait01(&"reliability") + (12.0 if incident or incident_count(mind, player.identity) > 0 else 0.0)
+	var dislike := clampf(-player_attitude(mind, player.identity) / 40.0, 0.0, 1.0)
+	return 5.0 + 8.0 * d.trait01(&"intelligence") + 6.0 * d.trait01(&"fear") + 8.0 * dislike
+
+
+## The NPC stops paying attention to a player (they left or the NPC is done).
+func lose_interest(mind: NpcState, player: Node3D) -> void:
+	if mind.focus == player and mind.talking_to == null:
+		mind.focus_until = 0.0
+
+
+## Whether the NPC is walking over to, standing with, or talking to this player.
+func is_engaged_with(mind: NpcState, player: Node3D) -> bool:
+	return mind.talking_to == player or (mind.visit_player == player and mind.visit_state in [1, 2])
+
+
+## How many kinds of incident an officer has on record for a player.
+func incident_count(mind: NpcState, identity: String) -> int:
+	var count := 0
+	for m in mind.memories:
+		if m.other == identity and String(m.kind).begins_with("incident_"):
+			count += int(m.get("count", 1))
+	return count
+
+
+## A player left the game: nobody keeps facing, visiting or talking to them.
+func _on_player_departed(_peer: int, info: Dictionary) -> void:
+	_awareness.forget_player(info.identity)
+	for mind in minds:
+		var node_gone := func(n: Node3D) -> bool: return n != null and (not is_instance_valid(n) or n.get("identity") == info.identity)
+		if node_gone.call(mind.focus):
+			mind.focus = null
+			mind.focus_until = 0.0
+		if node_gone.call(mind.talking_to):
+			mind.talking_to = null
+		if node_gone.call(mind.visit_player) and mind.visit_state in [1, 2]:
+			_visit_return(mind)
 
 
 ## Called by npc_awareness.gd when an on-duty officer sees suspicious behaviour.
 ## Officers call it out and turn to look, but never leave their post or route.
 func officer_callout(mind: NpcState, player: Node3D, kind: String) -> void:
-	var line := Dialogue.officer_callout(mind.def, kind, relationships.affinity(mind.id, player.identity))
+	var repeat := incident_count(mind, player.identity) >= 2
+	var line := Dialogue.officer_callout(mind.def, kind, relationships.affinity(mind.id, player.identity), repeat)
 	if line == "":
 		say(mind, "*glances at %s*", player)
 		return
@@ -637,6 +768,9 @@ func officer_callout(mind: NpcState, player: Node3D, kind: String) -> void:
 
 
 func say(mind: NpcState, text: String, player: Node3D = null) -> void:
+	mind.recent_lines.append(text)  # the line as written, before the name is filled in
+	if mind.recent_lines.size() > 4:
+		mind.recent_lines.pop_front()
 	mind.say_text = text.replace("%s", player.display_name if player else "")
 	mind.say_seq += 1
 	print("[NPC] %s: %s" % [mind.id, mind.say_text])
@@ -681,6 +815,7 @@ func _visit(mind: NpcState, player: Node3D, kind: StringName) -> void:
 	mind.visit_state = 1
 	mind.visit_player = player
 	mind.visit_kind = kind
+	_awareness.set_engaging(mind, player)
 	var away: Vector3 = mind.position - player.global_position
 	away.y = 0.0
 	var stop: Vector3 = player.global_position + (away.normalized() if away.length() > 0.1 else Vector3.FORWARD) * VISIT_DISTANCE
@@ -696,7 +831,7 @@ func _visit_arrived(mind: NpcState) -> void:
 		_visit_return(mind)
 		return
 	var lines: Array = Dialogue.WARM if mind.visit_kind == &"greet" else Dialogue.HOSTILE_LINES
-	say(mind, Dialogue.pick(lines, mind.def, clock.day(), int(clock.total_minutes), "visit"), mind.visit_player)
+	say(mind, Dialogue.pick(lines, mind.def, clock.day(), int(clock.total_minutes), "visit", mind.recent_lines), mind.visit_player)
 	face(mind, mind.visit_player, VISIT_SECONDS)
 
 
@@ -730,10 +865,17 @@ func open_conversation(mind: NpcState, player: Node3D) -> Dictionary:
 		say(mind, "*snores*")
 		return {"line": mind.say_text, "options": [], "end": true}
 	var attitude := player_attitude(mind, player.identity)
-	say(mind, Dialogue.opening(mind.def, attitude, player.role, busy), player)
-	face(mind, player, GLANCE_SECONDS if busy == Dialogue.Busy.BUSY else TALK_SECONDS)
+	_awareness.set_engaging(mind, player)
+	say(mind, Dialogue.opening(mind.def, attitude, player.role, busy, mind.activity), player)
 	if busy == Dialogue.Busy.BUSY:
+		# Busy with something they can talk through (eating, working): a short
+		# exchange. Walking somewhere, at a count, on rounds: brushed off.
+		if Dialogue.short_exchange_ok(mind.activity, attitude) and not mind.is_moving():
+			face(mind, player, TALK_SECONDS)
+			return {"line": mind.say_text, "options": [["greet", "Greet"], ["leave", "Leave"]], "end": false}
+		face(mind, player, GLANCE_SECONDS)
 		return {"line": mind.say_text, "options": [], "end": true}
+	face(mind, player, TALK_SECONDS)
 	return {"line": mind.say_text, "options": Dialogue.options_for(mind.def.is_officer(), player.role), "end": false}
 
 
@@ -746,22 +888,36 @@ func answer(mind: NpcState, player: Node3D, option: String) -> Dictionary:
 	match option:
 		"greet":
 			var first: bool = mind.last_memory(&"met", player.identity).is_empty()
-			if first:
-				mind.remember(&"met", StringName(player.identity), clock.day(), 1, player.display_name, int(clock.total_minutes))
-				relationships.change(mind.id, player.identity, 2, 0)
-			line = Dialogue.greeting(mind.def, attitude, first, player.role)
+			# Greetings count once per prison day: familiarity grows day by day, not per click.
+			if _remember_once(mind, &"met", player, 1, 1440):
+				if first:
+					relationships.change(mind.id, player.identity, 2, 0)
+				elif mind.memory_count(&"met", player.identity) >= FAMILIAR_DAYS and relationships.affinity(mind.id, player.identity) < FAMILIAR_CAP:
+					relationships.change(mind.id, player.identity, 1, 0)
+			var grudge := not mind.last_memory(&"grudge", player.identity).is_empty()
+			line = Dialogue.greeting(mind.def, attitude, first, player.role, mind.memory_count(&"met", player.identity), grudge)
 		"whats_up":
 			line = Dialogue.whats_up(mind.def, mind.activity, _rival_name(mind))
 		"who_runs":
 			line = Dialogue.who_runs(mind.def, roster)
 		"respect":
+			# Once per prison day, and worth less the better they already get on,
+			# and only a little while the NPC holds a grudge.
 			var counted := _remember_once(mind, &"respected", player, 1, 1440)
+			var grudge := not mind.last_memory(&"grudge", player.identity).is_empty()
 			if counted:
-				relationships.change(mind.id, player.identity, 4, 3)
-			line = Dialogue.respect_reply(mind.def, not counted)
+				var gain := clampi(roundi(4.0 * (1.0 - relationships.affinity(mind.id, player.identity) / 50.0)), 1, 4)
+				if grudge:
+					gain = maxi(1, gain / 2)
+				relationships.change(mind.id, player.identity, gain, 1 if grudge else 3)
+			line = Dialogue.respect_reply(mind.def, not counted, grudge)
 		"mouth_off":
 			if _remember_once(mind, &"disrespected", player, 3, 60):
 				relationships.change(mind.id, player.identity, -6, -4)
+				# The second insult turns into a grudge: lasting distrust.
+				if mind.memory_count(&"disrespected", player.identity) >= 2 and mind.last_memory(&"grudge", player.identity).is_empty():
+					mind.remember(&"grudge", StringName(player.identity), clock.day(), NpcState.MAX_WEIGHT, player.display_name, int(clock.total_minutes))
+					print("[Memory] %s now holds a grudge against %s." % [mind.id, player.display_name])
 			var reply: Array = Dialogue.mouth_off_reply(mind.def, attitude)
 			line = reply[0]
 			end = true
@@ -774,13 +930,31 @@ func answer(mind: NpcState, player: Node3D, option: String) -> Dictionary:
 		_:
 			line = Dialogue.leaving(mind.def, attitude)
 			end = true
+	# The same answer twice in a row becomes "I just told you".
+	if option in ["whats_up", "who_runs", "schedule", "report", "all_good"] and line in mind.recent_lines:
+		line = Dialogue.already_said(mind.def)
 	say(mind, line, player)
 	face(mind, player, GLANCE_SECONDS if end else TALK_SECONDS)
 	return {"line": mind.say_text, "end": end}
 
 
+## The NPC has to go (their next activity is starting): they say so and the
+## conversation ends for the player too (npc_interactions.gd listens).
+signal conversation_dismissed(npc_id: StringName, line: String)
+
+func _dismiss(mind: NpcState, next_activity: StringName) -> void:
+	var player := mind.talking_to
+	if not is_instance_valid(player):
+		mind.talking_to = null
+		return
+	say(mind, Dialogue.dismissal(mind.def, next_activity, player_attitude(mind, player.identity)), player)
+	conversation_dismissed.emit(mind.id, mind.say_text)
+	end_conversation(mind)
+
+
 func end_conversation(mind: NpcState) -> void:
 	mind.focus_until = 0.0
+	mind.talking_to = null
 
 
 func _schedule_line() -> String:

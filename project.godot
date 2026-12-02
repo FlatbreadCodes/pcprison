@@ -12,7 +12,7 @@ config_version=5
 
 config/name="The Yard"
 config/description="A multiplayer prison sandbox. Milestone 3: NPC awareness and interactions."
-config/version="0.3.0"
+config/version="0.3.1"
 run/main_scene="res://scenes/main/main.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 

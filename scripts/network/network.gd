@@ -29,6 +29,8 @@ signal session_ended(reason: String)
 signal player_registered(peer_id: int, info: Dictionary)
 ## Server only: a registered player disconnected.
 signal player_left(peer_id: int)
+## Server only: the same, with the player's info (name, role, identity), sent first.
+signal player_departed(peer_id: int, info: Dictionary)
 
 const GameData := preload("res://scripts/data/game_data.gd")
 
@@ -217,8 +219,11 @@ func peer_for_identity(identity: String) -> int:
 # --- Disconnections ----------------------------------------------------------
 
 func _on_peer_disconnected(id: int) -> void:
-	if multiplayer.is_server() and players.erase(id):
+	if multiplayer.is_server() and players.has(id):
+		var info: Dictionary = players[id]
+		players.erase(id)
 		print("[Network] Player %d left." % id)
+		player_departed.emit(id, info)
 		player_left.emit(id)
 
 

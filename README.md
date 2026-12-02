@@ -3,7 +3,8 @@
 A modern-day, third-person multiplayer prison sandbox, built in **Godot 4.5** (GDScript, Compatibility renderer).
 
 - **Milestone 1:** the multiplayer foundation. Host or join a session and see the other players move around a small corner of the prison: the yard and one cell block.
-- **Milestone 3 (this): NPC awareness and interactions.** NPCs notice nearby players and react in character, officers call out suspicious behaviour, and players can talk to NPCs (E), with results remembered on the server.
+- **Milestone 3 polish (this):** NPCs see with line of sight and a field of view, track awareness states per player, remember encounters in ways that shape later reactions, talk less repetitively, and politely leave when they're due elsewhere. The cell block entrance has a sliding door that shuts for lock-in.
+- **Milestone 3: NPC awareness and interactions.** NPCs notice nearby players and react in character, officers call out suspicious behaviour, and players can talk to NPCs (E), with results remembered on the server.
 - **Milestone 2, first slice:** a living population. 10 inmates (two gangs and three independents) and 3 correctional officers follow the prison's daily schedule on a shared clock that runs at 3x. The server runs them and saves them.
 
 ## Run it
@@ -60,7 +61,8 @@ scripts/npc/npc_director.gd   server: runs every NPC (decisions, movement, bodie
 scripts/npc/npc_brain.gd      the decision rules (activities and scoring)
 scripts/npc/npc_state.gd      one NPC's changing state (what gets saved)
 scripts/npc/relationships.gd  relationships and how they change
-scripts/npc/npc_awareness.gd  which NPCs notice which players (server, twice a second)
+scripts/npc/npc_awareness.gd  which NPCs notice which players: range, field of view, line of sight, awareness states (server, twice a second)
+scenes/door/                  the sliding cell block door (server-controlled; officers can work it)
 scripts/npc/npc_dialogue.gd   reaction rules and NPC lines
 scripts/npc/npc_interactions.gd  talking to NPCs over the network (server checks every request)
 scripts/persistence/world_save.gd   reading and writing a server's world file
@@ -104,10 +106,32 @@ NPC memories and relationships with players are saved, but after a restart the N
 
 **Roles.** Pick Inmate or Correctional officer in the menu (or `--role=officer`). The server checks the value. Officer players wear the navy uniform and cap. Anyone can pick officer for now.
 
-**Noticing (server, twice a second).**
-- **Ranges:** inmates notice players within 7 m, officers within 10 m. Inside and outside the cell block only see each other near the door.
-- **When they react:** only when a player *newly* comes near (after 30 s apart), and at most once per 90 s per NPC and player.
-- **What they remember:** walking past is never recorded.
+**Noticing (server, twice a second, cheapest checks first).**
+1. **Range:** inmates notice players within 7 m, officers within 10 m.
+2. **Facing:** the player must be in front of the NPC (a 120° view for inmates, 150° for officers). Very close (1.5 m) or sprinting nearby (6 m, they hear it) always counts.
+3. **Line of sight:** one ray from the NPC's eyes to the player's chest against the prison's solid geometry. Walls and the shut door block it; open doorways don't.
+
+Asleep NPCs notice nothing. Walking past is never recorded as a memory.
+
+**Awareness states.** Each NPC keeps a state per player. With F3, the NPC's label shows it to every player (e.g. "Shooting hoops · Watching Jon").
+
+| State | Meaning |
+|---|---|
+| Unaware | Hasn't noticed them |
+| Noticed | Has spotted them, maybe nodded |
+| Watching | Keeps turning to keep an eye on them |
+| Engaging | Walking over, or talking with them |
+| Lost interest | Done with them |
+
+- **First sight** produces at most one reaction per 90 s per NPC and player.
+- **Watching** lasts longer for sharp, wary or hostile NPCs, and longest for officers watching a known offender.
+- **Losing track:** out of sight for 5 s means lost interest; 30 s more and the NPC can react afresh.
+- **Leaving:** a player who leaves the game is dropped from every NPC at once, including mid-conversation.
+
+**The cell block door.**
+- **Night:** it shuts for lock-in once every inmate and the on-duty officer are inside (by 22:45 at the latest), and opens at 06:00. The night patrol stays indoors while it's shut.
+- **Officer players** can open or shut it with **E**. Inmates are told it's locked.
+- **Line of sight:** it blocks movement and sight while shut.
 
 **Inmate reactions** come from attitude and personality.
 - **Attitude:** the NPC's own relationship with the player, plus how their gang mates feel about the player, minus how friendly the player is with the rival gang. Independents use only their own relationship.
@@ -131,15 +155,21 @@ NPC memories and relationships with players are saved, but after a restart the N
 - **Busy NPCs** brush you off ("Not now, I'm busy"), and asleep NPCs snore.
 - **Everyone sees the same thing:** the NPC turns to you, and its line appears as a speech bubble for every player.
 
-**What changes relationships** (server only, saved):
+**Memories and what changes relationships** (server only, saved). Repeating something strengthens the existing memory (a count and a little more weight) instead of adding another. When memory is full, the weakest memory goes.
 
 | Action | Effect |
 |---|---|
-| First greeting | +2 liking, and a "met" memory |
-| Show respect | +4 liking and +3 respect, once per prison day |
-| Mouth off | −6 liking and −4 respect, once per prison hour (aggressive NPCs then hold a grudge) |
-| Officer incident | −2 liking and −3 respect, once per day per kind |
-| Repeat greetings, questions, leaving | Nothing |
+| Greeting | First time: +2 liking and a "met" memory. Counts once per prison day; from the third day on, +1 liking per day, up to +15 (familiarity). |
+| Show respect | Once per prison day: +4 liking at first, less as the relationship grows (down to +1). Only +1 while they hold a grudge. |
+| Mouth off | −6 liking and −4 respect, once per prison hour. The second insult becomes a **grudge**: −15 to their attitude for good, and a different greeting. |
+| Officer incident | −2 liking and −3 respect, once per day per kind. Known offenders are watched on sight, and a repeat offender gets no leniency (Banks stops ignoring running, Whitaker stops looking away). |
+| Questions, repeat greetings, leaving | Nothing |
+
+**Dialogue.**
+- **Variety:** NPCs don't repeat their last few lines. Small talk follows temperament (tough, nervous, warm, calm), and greetings reflect familiarity and grudges.
+- **Repeats:** the same question twice gets "I just told you".
+- **Busy NPCs:** eating or working means a short exchange (greet or leave) for people they don't dislike. Walking somewhere, at a count, or on rounds means they brush you off.
+- **Leaving:** if their next activity starts mid-conversation, they say so ("Count's on. Gotta go.") and the conversation closes.
 
 **Anti-cheat.** A client can only send "talk to NPC X" and "I chose option Y in conversation N". The server checks:
 - the sender is a registered player
@@ -190,9 +220,22 @@ NPC memories and relationships with players are saved, but after a restart the N
    - Restarting gives players new session identities, so NPCs don't recognise them again (see above).
 6. **Schedules still run.** With players standing around, the day carries on as before. Speed it up with `--timescale=240` to watch a whole day in 6 minutes.
 
+## Testing Milestone 3 polish
+1. **Sight through a doorway.** As an inmate, stand in the yard in line with the open entrance while an NPC inside faces it. They notice you (F3 shows "Noticed …").
+2. **Shut door.** Start a fresh world with `--start=22:05` and stay outside. The door shuts at about 22:06; nobody inside reacts to you. An officer player inside presses **E** at the door, and once you step in, the night officer calls you out.
+3. **Wall.** Stand in the yard behind the cell block wall, close to an NPC inside: no reaction.
+4. **From behind.** Walk up behind an NPC who faces away: nothing until you're within 1.5 m, or you sprint nearby.
+5. **Leaving.** Walk away: F3 shows "Lost interest in …" after about 5 s, then nothing.
+6. **Friendly, hostile, busy.** Talk to and greet the same NPC on different days (or across a long session) to see familiarity grow. Mouth off twice an hour apart to start a grudge. Talk to someone at lunch for a short exchange.
+7. **Two players.** Both windows show the same bubbles, the same F3 attention text, and the same door.
+8. **Save and restart.** Leave and host the same world again. Memories (with counts and any grudge) and relationships are restored.
+
 ## Known limits (Milestone 3)
 - **Identity is session-only** until accounts exist (see above). Anyone can pick the officer role.
-- **No line of sight:** NPCs notice through walls, except that inside and outside the cell block can't see each other.
+- **Sight is one ray** from the eyes to the chest. A player half behind a corner may count as hidden, and thin cell bars occasionally block it (in testing, a player outside cell C1 was seen from 8 of 9 corridor spots).
+- **Sound is simple:** it isn't blocked by walls, but sight still needs a clear line, so NPCs never notice through walls.
+- **NPCs walk through a shut door** if one ever has to (normally nobody does, because it only shuts when everyone is in). They don't collide with players either.
+- **An inmate player outside at lock-in stays outside** until an officer opens the door or it opens at 06:00. The door's open or shut state isn't saved; it is set from the schedule.
 - **No gangs for players yet:** gang reactions to players come only from how the player treats gang members.
 - **Fixed lines:** NPC lines come from a small fixed set, so some repeat.
 - **No combat yet:** a confrontation is words only.

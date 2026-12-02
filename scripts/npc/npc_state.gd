@@ -4,6 +4,8 @@ extends RefCounted
 ## and what has happened to them. Saved by world_save.gd.
 
 const MAX_MEMORIES := 12
+## How strong a memory can get from being repeated.
+const MAX_WEIGHT := 5
 
 var def: NpcDefinition
 var id: StringName
@@ -52,6 +54,12 @@ var visit_until := 0.0
 ## What they last said (shown as a speech bubble); the counter re-shows repeated lines.
 var say_text := ""
 var say_seq := 0
+## The last few lines they said, so they don't repeat themselves straight away.
+var recent_lines: Array[String] = []
+## The player they're in a conversation with (set by npc_interactions.gd).
+var talking_to: Node3D = null
+## What they're paying attention to, e.g. "Watching Jon" (set by npc_awareness.gd).
+var attention_text := ""
 
 # --- Persistent standing ---
 var reputation := 0
@@ -60,6 +68,8 @@ var reputation := 0
 ## name at the time and the prison minute: {name, minute}. `other` is an NPC id
 ## or a player identity (temporary "session-..." identities for now).
 var memories: Array[Dictionary] = []
+## Goes up whenever a memory changes (lets the director skip recalculating attitudes).
+var version := 0
 
 
 func _init(definition: NpcDefinition) -> void:
@@ -80,15 +90,42 @@ func is_moving() -> bool:
 	return path_index < path.size() or needs_path
 
 
+## Remembers something. The same kind of thing with the same person again
+## strengthens the existing memory (count + 1, a little more weight, moved to
+## newest) instead of adding another entry, so repetition builds familiarity or
+## distrust without filling the memory up.
 func remember(kind: StringName, other: StringName, day: int, weight: int, other_name := "", minute := -1) -> void:
-	var memory := {"kind": String(kind), "other": String(other), "day": day, "weight": weight}
+	var memory := last_memory(kind, String(other))
+	if memory.is_empty():
+		memory = {"kind": String(kind), "other": String(other), "day": day, "weight": weight, "count": 1}
+	else:
+		memories.erase(memory)
+		memory.count = int(memory.get("count", 1)) + 1
+		memory.weight = mini(int(memory.weight) + 1, MAX_WEIGHT)
+		memory.day = day
 	if other_name != "":
 		memory["name"] = other_name
 	if minute >= 0:
 		memory["minute"] = minute
 	memories.append(memory)
+	version += 1
 	while memories.size() > MAX_MEMORIES:
-		memories.pop_front()
+		_forget_least_important()
+
+
+## When memory is full, the weakest memory goes (the oldest of the weakest).
+func _forget_least_important() -> void:
+	var weakest := 0
+	for i in memories.size():
+		if int(memories[i].weight) < int(memories[weakest].weight):
+			weakest = i
+	memories.remove_at(weakest)
+
+
+## How many times this kind of thing happened with this person (0 if never).
+func memory_count(kind: StringName, other: String) -> int:
+	var memory := last_memory(kind, other)
+	return 0 if memory.is_empty() else int(memory.get("count", 1))
 
 
 func to_save() -> Dictionary:
