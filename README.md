@@ -16,7 +16,7 @@ A modern-day, third-person multiplayer prison sandbox, built in **Godot 4.5** (G
 1. Install **Godot 4.5.1** (standard edition, not .NET).
 2. In the Project Manager, choose **Import**, pick this folder's `project.godot`, then press **Run** (F5).
 
-**Developer docs:** [setup and dedicated servers](docs/SETUP.md) · [items and inventory](docs/INVENTORY.md) · [testing M8](docs/TESTING-M8.md) · [scavenging instances](docs/INSTANCES.md) · [testing the prototype](docs/TESTING-M7.md) · [tools](tools/README.md) · [tests](tests/README.md) · [backups](docs/BACKUP_AND_RESTORE.md) · [saves and profiles](docs/SAVES_AND_PROFILES.md)
+**Developer docs:** [setup and dedicated servers](docs/SETUP.md) · [items and inventory](docs/INVENTORY.md) · [testing M8](docs/TESTING-M8.md) · [M9 plan (draft)](docs/M9_IMPLEMENTATION_PLAN.md) · [scavenging instances](docs/INSTANCES.md) · [testing the prototype](docs/TESTING-M7.md) · [tools](tools/README.md) · [tests](tests/README.md) · [backups](docs/BACKUP_AND_RESTORE.md) · [saves and profiles](docs/SAVES_AND_PROFILES.md)
 
 ## Test two players on one PC
 **From the editor (easiest)**
