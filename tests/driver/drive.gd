@@ -24,6 +24,7 @@ var seen_peers := {}  # name -> peer id of players this game has seen (for forge
 var frames := 0
 var ptotal := 0.0
 var pmax := 0.0
+var on_file := []  # [[path, cmd], ...]: run "--inv" cmd once that file exists (--onfile=PATH,cmd)
 var keep_at := []  # server: [[name, where], ...] players kept at a place (--keepat=Name:shelf)
 var keep_timer := 0.0
 
@@ -45,6 +46,7 @@ func _initialize() -> void:
 			actions.append([float(r[0]), q[0], r[1]])
 		elif a.begins_with("--watch="): watch_npcs = Array(a.substr(8).split(","))
 		elif a.begins_with("--keepat="): keep_at.append(a.substr(9).split(":"))
+		elif a.begins_with("--onfile="): on_file.append(Array(a.substr(9).split(",", true, 1)))
 		elif a.begins_with("--teleport="):
 			var q := a.substr(11).split(",")
 			teleport = Vector3(float(q[0]), 0.05, float(q[1]))
@@ -87,6 +89,11 @@ func _process(delta: float) -> bool:
 						if Vector2(spot.x - p.global_position.x, spot.z - p.global_position.z).length() > 0.5:
 							p.global_position = spot
 							print("[%s] TEST keep %s at the footlocker of cell %s" % [tag, k[0], cell])
+	for f in on_file.duplicate():
+		if FileAccess.file_exists(f[0]):
+			on_file.erase(f)
+			print("[%s] trigger %s -> inv %s" % [tag, f[0].get_file(), f[1]])
+			actions.push_front([t, "inv", f[1]])
 	while actions.size() and t >= actions[0][0]:
 		var act = actions.pop_front()
 		var talk = get_first_node_in_group("npc_interactions")
