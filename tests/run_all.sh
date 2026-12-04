@@ -33,10 +33,13 @@ run m7_instances tests/scenarios/m7_instances.sh
 run m8_unit "$G" --headless --path . -s res://tests/driver/m8_unit.gd   # simulated: item rules, leases, journal recovery
 run m8_inventory tests/scenarios/m8_inventory.sh                          # real clients
 run m8_host tests/scenarios/m8_host.sh                                    # host mode + a real client
+run maint_unit "$G" --headless --path . -s res://tests/driver/maint_unit.gd  # simulated: world lock decisions, process checks
+run maint_worldlock tests/scenarios/maint_worldlock.sh                       # real servers: one server per world
 if [ "$1" != "quick" ]; then
 	run m7_capacity tests/scenarios/m7_capacity.sh   # 21 real clients: about 1 minute, heavy on CPU
 	run m8_leases tests/scenarios/m8_leases.sh       # two real servers sharing profiles: about 2 minutes
 	run m8_crash tests/scenarios/m8_crash.sh         # servers killed mid-save: about 4 minutes
+	run maint_reconnect tests/scenarios/maint_reconnect.sh   # real clients reconnecting with one key: about 2 minutes (step e needs root)
 fi
 echo
 echo "=== Summary"

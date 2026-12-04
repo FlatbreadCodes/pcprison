@@ -118,7 +118,7 @@ Each has 8 personality traits (loyalty, ambition, fear, respect, intelligence, a
 
 ## NPC awareness and interactions (Milestone 3)
 **Player identity (since Milestone 5).** There are no accounts yet. Each copy of the game keeps a random *player key* in `user://profiles/<profile>.key` (made the first time) and sends it when joining. The server turns it into an identity (`player-<hash>`) and never stores or shows the key. So the same game is the same person on any server and after restarts: NPC memories, relationships and disciplinary records follow them.
-- Two windows on one PC share a profile unless given different `--player=NAME`s. If a key is already in use on the server, the second player gets a session-only identity (`session-…`, as before Milestone 5) and the server says so in its console.
+- Two windows on one PC share a profile unless given different `--player=NAME`s. If a key is already in use on the server, the server checks whether that connection is still there: if it doesn't answer within 4 s (the game crashed or lost its network), the new connection takes the player over with their saved profile and inventory; if it answers, the second player gets a session-only identity (`session-…`) and the server says so in its console. See [docs/SAVES_AND_PROFILES.md](docs/SAVES_AND_PROFILES.md).
 - Anyone who copies a key file can be that player. Real accounts will replace this; `Network._identity_for()` is the one place to change.
 
 **Roles.** Pick Inmate or Correctional officer in the menu (or `--role=officer`). The server checks the value. Officer players wear the navy uniform and cap. Anyone can pick officer for now.

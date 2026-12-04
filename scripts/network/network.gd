@@ -19,6 +19,17 @@ extends Node
 ## with the same profile) can't both use it: the second gets a session-only
 ## identity. Use --player=NAME to give each window its own profile.
 ## When accounts exist, _identity_for() is the one place to change.
+##
+## Reconnecting (maintenance fix P1): ENet takes 5-30 s to notice a game that
+## vanished (crash, cable pulled). If the same player key connects again in that
+## time, the server checks whether the old connection is still alive: it asks it
+## to answer (_probe) and listens for its heartbeat (every client sends one each
+## second). No answer within HANDOVER_WAIT seconds: the old connection is retired
+## (it leaves, is disconnected, and anything it still sends is ignored) and the new
+## connection gets the player's own identity, profile and lease back. An answer:
+## the old one is really playing, so the new one gets a session-only identity, as
+## before. Only the holder of the player key can do this; nothing about who may
+## claim an identity changed.
 
 ## The server (peer id 1) is the authority on all gameplay state. Clients only
 ## send requests and inputs.
@@ -41,6 +52,12 @@ const GameData := preload("res://scripts/data/game_data.gd")
 const ROLES := ["inmate", "officer"]
 
 const DEFAULT_PORT := 7777
+## Clients send a heartbeat this often; the server uses it to tell a live
+## connection from one that has vanished but not timed out yet.
+const HEARTBEAT_SECONDS := 1.0
+## How long the server waits for an old connection to answer before handing its
+## player over to a new connection with the same player key.
+const HANDOVER_WAIT := 4.0
 ## How many players one server accepts. A scavenging instance holds 20, and the
 ## prison hub has its own players too (was 16 until Milestone 7).
 const MAX_CLIENTS := 64
@@ -67,6 +84,14 @@ var _session_count := 0
 var world_name := ""
 
 var _refuse_reason := ""
+## Client: accepted by the server (sends heartbeats).
+var _joined := false
+var _heartbeat_timer := 0.0
+## Server: when each peer was last heard from (msec), peers retired by a handover
+## (anything they still send is ignored), and handovers being checked (identity -> new peer).
+var _last_heard := {}
+var _retired := {}
+var _handovers := {}
 
 
 func _ready() -> void:
@@ -155,6 +180,10 @@ func leave_game(reason := "") -> void:
 	multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	players.clear()
+	_joined = false
+	_last_heard.clear()
+	_retired.clear()
+	_handovers.clear()
 	dedicated = false
 	print("[Network] Session ended. %s" % reason)
 	session_ended.emit(reason)
@@ -200,13 +229,25 @@ func _register(version: Variant, data_fingerprint: Variant, requested_name: Vari
 	if data_fingerprint != GameData.fingerprint():
 		_refuse(id, "Game data mismatch: your prison population or schedule differs from the server's.")
 		return
-	var identity := _identity_for(token)
+	if _retired.has(id):
+		return
+	var identity := _persistent_identity(token)
+	if identity == "":
+		identity = _new_session_identity()
+	elif peer_for_identity(identity) != 0:
+		# The same player key is connected already: a reconnect, or a second game.
+		identity = await _resolve_duplicate(id, identity)
+		if identity == "":
+			return
+	if not is_in_session() or not (id in multiplayer.get_peers()) or players.has(id):
+		return  # the new connection went away while we were checking
 	# Milestone 8: a saved character can only be in play on one server at a time.
 	var refused := Profiles.admit(identity)
 	if refused != "":
 		_refuse(id, refused)
 		return
 	_add_player(id, requested_name, requested_role, identity)
+	_last_heard[id] = Time.get_ticks_msec()
 	_accepted.rpc_id(id)
 
 
@@ -214,6 +255,7 @@ func _register(version: Variant, data_fingerprint: Variant, requested_name: Vari
 @rpc("authority", "call_remote", "reliable")
 func _accepted() -> void:
 	print("[Network] Joined the server as peer %d." % multiplayer.get_unique_id())
+	_joined = true
 	joined_server.emit()
 
 
@@ -242,16 +284,142 @@ func _add_player(id: int, requested_name: Variant, requested_role: Variant, iden
 
 
 ## Server: the identity for a player key. The same key always gives the same
-## identity, unless a connected player is already using it.
+## identity, unless a connected player is already using it. (Used for the host's own
+## player; joining players go through _register, which can hand an identity over.)
 func _identity_for(token: Variant) -> String:
+	var identity := _persistent_identity(token)
+	if identity != "" and peer_for_identity(identity) == 0:
+		return identity
+	if identity != "":
+		print("[Network] That player key is already in use: giving a session-only identity.")
+	return _new_session_identity()
+
+
+## The persistent identity a player key stands for, or "" if it isn't a valid key.
+func _persistent_identity(token: Variant) -> String:
 	var key := str(token) if typeof(token) == TYPE_STRING else ""
 	if key.length() >= 16 and key.length() <= 128:
-		var identity := "player-" + key.sha256_text().left(16)
-		if peer_for_identity(identity) == 0:
-			return identity
-		print("[Network] That player key is already in use: giving a session-only identity.")
+		return "player-" + key.sha256_text().left(16)
+	return ""
+
+
+func _new_session_identity() -> String:
 	_session_count += 1
 	return "session-%s-%d" % [_run_id, _session_count]
+
+
+# --- Reconnecting: handing a player over to a new connection (P1) -------------------------
+
+## Server: peer `id` brings a player key whose identity another peer holds. Waits up to
+## HANDOVER_WAIT for the old peer to show it's alive. Returns the identity the new peer
+## gets: the player's own (the old connection was retired), a session-only one (the old
+## connection is alive), or "" (refused: the new peer has been told why).
+func _resolve_duplicate(id: int, identity: String) -> String:
+	# Another connection with this key is being checked already: wait for that to finish,
+	# then decide against whoever holds the identity by then (never two checks at once).
+	var waited := Time.get_ticks_msec()
+	while _handovers.has(identity):
+		if Time.get_ticks_msec() - waited > (HANDOVER_WAIT * 3.0 + 3.0) * 1000.0:
+			_refuse(id, "This character is already reconnecting from another game. Try again in a few seconds.")
+			return ""
+		await get_tree().create_timer(0.1).timeout
+		if not is_in_session() or not (id in multiplayer.get_peers()):
+			return ""
+	var old := peer_for_identity(identity)
+	if old == 0:
+		return identity   # the other connection let go meanwhile: the identity is free
+	if old == SERVER_ID or old == multiplayer.get_unique_id():
+		# The host's own character: the host is always here.
+		print("[Network] That player key is already in use (by the host): giving a session-only identity.")
+		return _new_session_identity()
+	_handovers[identity] = id
+	var asked := Time.get_ticks_msec()
+	print("[Network] The player key of %s (peer %d) connected again as peer %d: checking whether peer %d is still there..." % [players[old].name, old, id, old])
+	if old in multiplayer.get_peers():
+		_probe.rpc_id(old)
+	var alive := false
+	while Time.get_ticks_msec() - asked < HANDOVER_WAIT * 1000.0:
+		await get_tree().create_timer(0.1).timeout
+		if not is_in_session() or peer_for_identity(identity) != old:
+			break  # the old connection ended by itself (or the server stopped)
+		if int(_last_heard.get(old, 0)) > asked:
+			alive = true
+			break
+	_handovers.erase(identity)
+	if not is_in_session() or not (id in multiplayer.get_peers()):
+		return ""  # the new connection went away meanwhile; nothing changed
+	if alive:
+		print("[Network] Peer %d answered: it's still playing. That player key is already in use: giving a session-only identity." % old)
+		return _new_session_identity()
+	var holder := peer_for_identity(identity)
+	if holder == old:
+		_retire(old, "You connected again from another game, so this connection was closed.")
+	elif holder != 0:
+		_refuse(id, "Couldn't safely hand this character over (it changed hands meanwhile). Try again.")
+		return ""
+	print("[Network] Handing %s over to peer %d." % [identity, id])
+	return identity
+
+
+## Server: ends an old connection whose player is being handed over. It leaves the
+## game exactly as if it had disconnected (its profile is saved and its lease released
+## first, then taken again by the new connection), and from now on nothing it sends is
+## accepted: it isn't in `players` any more, it has no character, and SceneMultiplayer
+## drops it.
+func _retire(old: int, reason: String) -> void:
+	if not players.has(old):
+		return
+	var info: Dictionary = players[old]
+	_retired[old] = true
+	players.erase(old)
+	_last_heard.erase(old)
+	print("[Network] Peer %d (%s) didn't answer for %d s: treated as disconnected, its player is handed over." % [old, info.name, int(HANDOVER_WAIT)])
+	player_departed.emit(old, info)
+	player_left.emit(old)
+	if old in multiplayer.get_peers():
+		_refused.rpc_id(old, reason)
+		(multiplayer as SceneMultiplayer).disconnect_peer(old)
+
+
+## Server -> client: "are you still there?" The client answers at once.
+@rpc("authority", "call_remote", "reliable")
+func _probe() -> void:
+	_heartbeat_reply.rpc_id(SERVER_ID)
+
+
+## Client -> server: "still here" (every HEARTBEAT_SECONDS, unreliable).
+@rpc("any_peer", "call_remote", "unreliable")
+func _heartbeat() -> void:
+	_heard(multiplayer.get_remote_sender_id())
+
+
+## Client -> server: the answer to _probe (reliable).
+@rpc("any_peer", "call_remote", "reliable")
+func _heartbeat_reply() -> void:
+	_heard(multiplayer.get_remote_sender_id())
+
+
+func _heard(id: int) -> void:
+	if not multiplayer.is_server():
+		return
+	if _retired.has(id):
+		print("[Network] Ignored a message from retired peer %d (its player was handed over)." % id)
+	elif players.has(id):
+		_last_heard[id] = Time.get_ticks_msec()
+
+
+## Server: is this peer a current, registered player (not retired by a handover)?
+func is_current_peer(id: int) -> bool:
+	return players.has(id) and not _retired.has(id)
+
+
+func _process(delta: float) -> void:
+	if not _joined or not is_in_session() or multiplayer.is_server():
+		return
+	_heartbeat_timer += delta
+	if _heartbeat_timer >= HEARTBEAT_SECONDS:
+		_heartbeat_timer = 0.0
+		_heartbeat.rpc_id(SERVER_ID)
 
 
 ## This game's player key, made the first time it's needed and kept on disk.
@@ -281,6 +449,11 @@ func peer_for_identity(identity: String) -> int:
 # --- Disconnections ----------------------------------------------------------
 
 func _on_peer_disconnected(id: int) -> void:
+	_last_heard.erase(id)
+	if _retired.has(id):
+		_retired.erase(id)  # its player was already handed over; nothing more to do
+		print("[Network] Retired peer %d is gone." % id)
+		return
 	if multiplayer.is_server() and players.has(id):
 		var info: Dictionary = players[id]
 		players.erase(id)
