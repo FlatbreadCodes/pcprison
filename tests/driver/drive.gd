@@ -27,6 +27,7 @@ var pmax := 0.0
 var keep_at := []  # server: [[name, where], ...] players kept at a place (--keepat=Name:shelf)
 var keep_timer := 0.0
 var test_spots := {}  # server: "where:name" -> grid spot index, kept for the whole run (see _test_spot)
+var test_moved := {}  # server: "where:name" -> the player's spawn_position when we last placed them
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -553,13 +554,18 @@ func _test_spot(where: String, who: String, x0: float) -> Vector3:
 
 ## Server, test helper: puts a player on their own spot near `origin` (the hatch or an
 ## exit), standing still. Returns how far they had moved since they were last put there
-## (0 the first time), and names anyone who moved more than 1 m: something pushed them.
+## (0 the first time, or if the game moved them since), and names anyone who moved
+## more than 1 m: something pushed them.
 func _test_place(p: Node, where: String, origin: Vector3, x0: float) -> float:
-	var placed_before := test_spots.has(where + ":" + p.display_name)
+	var key := where + ":" + p.display_name
+	# Only count drift if we placed them here before and the game hasn't moved them since
+	# (entering or leaving a run sets a new spawn_position).
+	var placed_before: bool = test_moved.has(key) and test_moved[key] == p.spawn_position
 	var spot := origin + _test_spot(where, p.display_name, x0)
 	var drift: float = p.global_position.distance_to(spot) if placed_before else 0.0
 	if drift > 1.0:
 		print("[%s] TEST %s drifted %.2f m from their %s spot: at %s, spot %s, space %d" % [tag, p.display_name, drift, where, p.global_position, spot, p.space])
 	p.global_position = spot
 	p.velocity = Vector3.ZERO
+	test_moved[key] = p.spawn_position
 	return drift
