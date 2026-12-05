@@ -26,6 +26,7 @@ var ptotal := 0.0
 var pmax := 0.0
 var keep_at := []  # server: [[name, where], ...] players kept at a place (--keepat=Name:shelf)
 var keep_timer := 0.0
+var test_spots := {}  # server: "where:name" -> grid spot index, kept for the whole run (see _test_spot)
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -202,21 +203,23 @@ func _process(delta: float) -> bool:
 					"state": print("[%s] SPACE %s" % [tag, JSON.stringify(_space_state())])
 			"tpdeploy":  # server only: put a named player (or * for everyone in the hub) at the hatch
 				var dp = get_first_node_in_group("deploy_points")
-				var i := 0
+				var worst := 0.0
 				for p in get_nodes_in_group("players"):
 					if (act[2] == "*" and p.space == 0) or p.display_name == act[2]:
-						p.global_position = dp.use_position() + Vector3(-(i / 6) * 0.7, 0.05, (i % 6) * 0.7 - 1.75)  # a grid inside its 3 m reach
-						i += 1
-				print("[%s] TEST put %s at the deployment hatch" % [tag, act[2]])
+						var spot: Vector3 = dp.use_position() + _test_spot("deploy", p.display_name, 0.0)
+						worst = maxf(worst, p.global_position.distance_to(spot))
+						_test_place(p, spot)
+				print("[%s] TEST put %s at the deployment hatch (furthest anyone had moved from their spot: %.2f m)" % [tag, act[2], worst])
 			"tpexit":  # server only: put a named player (or * for everyone in instances) at their instance's exit
-				var i := 0
+				var worst := 0.0
 				for p in get_nodes_in_group("players"):
 					if (act[2] == "*" and p.space != 0) or p.display_name == act[2]:
 						for inst in get_nodes_in_group("raid_instances"):
-							if inst.instance_id == p.space:  # spread out, so nobody is pushed away by someone else
-								p.global_position = inst.exit_position() + Vector3(-0.3 - (i / 6) * 0.7, 0.05, (i % 6) * 0.7 - 1.75)  # a grid inside its 3 m reach
-								i += 1
-				print("[%s] TEST put %s at their instance's exit" % [tag, act[2]])
+							if inst.instance_id == p.space:
+								var spot: Vector3 = inst.exit_position() + _test_spot("exit", p.display_name, -0.3)
+								worst = maxf(worst, p.global_position.distance_to(spot))
+								_test_place(p, spot)
+				print("[%s] TEST put %s at their instance's exit (furthest anyone had moved from their spot: %.2f m)" % [tag, act[2], worst])
 			"tpinst":  # server only: put a player somewhere in their instance, relative to its origin ("Name:x:z")
 				var q = act[2].split(":")
 				for p in get_nodes_in_group("players"):
@@ -535,3 +538,24 @@ func _space_state() -> Dictionary:
 	return {"space": me.space if me else -1, "door_open": door.open if door else null, "inst_x": inst_x, "players": names, "npcs": get_nodes_in_group("npcs").size(), "instances": insts,
 			"prompt": hud.prompt_label.text if hud and hud.prompt_label.visible else "", "banner": hud.raid_label.text if hud and hud.raid_label.visible else "",
 			"list": im.menu_list if im else [], "pos": [snappedf(me.global_position.x, 0.1), snappedf(me.global_position.z, 0.1)] if me else []}
+
+
+
+## Server, test helper: a player's own grid spot near the hatch or an exit, as an offset
+## from it. Each player keeps the same spot for the whole run, so placing everyone again
+## never drops a player onto a spot someone else is still standing on (the grid used to
+## be re-packed every time, which stacked players and the physics flung them). 7 rows of
+## 3, 0.7 m apart (players are 0.6 m wide): the furthest of 21 spots is 2.7 m away,
+## inside the 3 m reach with room to spare.
+func _test_spot(where: String, who: String, x0: float) -> Vector3:
+	var key := where + ":" + who
+	if not test_spots.has(key):
+		test_spots[key] = test_spots.keys().filter(func(k: String) -> bool: return k.begins_with(where + ":")).size()
+	var k: int = test_spots[key]
+	return Vector3(x0 - (k / 7) * 0.7, 0.05, (k % 7) * 0.7 - 2.1)
+
+
+## Server, test helper: move a player to a spot, standing still.
+func _test_place(p: Node, spot: Vector3) -> void:
+	p.global_position = spot
+	p.velocity = Vector3.ZERO
