@@ -557,7 +557,7 @@ func _test_spot(where: String, who: String, x0: float) -> Vector3:
 ## (0 the first time, or if the game moved them since), and names anyone who moved
 ## more than 1 m: something pushed them.
 func _test_place(p: Node, where: String, origin: Vector3, x0: float) -> float:
-	var key := where + ":" + p.display_name
+	var key: String = where + ":" + p.display_name
 	# Only count drift if we placed them here before and the game hasn't moved them since
 	# (entering or leaving a run sets a new spawn_position).
 	var placed_before: bool = test_moved.has(key) and test_moved[key] == p.spawn_position
