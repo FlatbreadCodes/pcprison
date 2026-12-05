@@ -206,20 +206,16 @@ func _process(delta: float) -> bool:
 				var worst := 0.0
 				for p in get_nodes_in_group("players"):
 					if (act[2] == "*" and p.space == 0) or p.display_name == act[2]:
-						var spot: Vector3 = dp.use_position() + _test_spot("deploy", p.display_name, 0.0)
-						worst = maxf(worst, p.global_position.distance_to(spot))
-						_test_place(p, spot)
-				print("[%s] TEST put %s at the deployment hatch (furthest anyone had moved from their spot: %.2f m)" % [tag, act[2], worst])
+						worst = maxf(worst, _test_place(p, "deploy", dp.use_position(), 0.0))
+				print("[%s] TEST put %s at the deployment hatch (furthest anyone already placed had moved from their spot: %.2f m)" % [tag, act[2], worst])
 			"tpexit":  # server only: put a named player (or * for everyone in instances) at their instance's exit
 				var worst := 0.0
 				for p in get_nodes_in_group("players"):
 					if (act[2] == "*" and p.space != 0) or p.display_name == act[2]:
 						for inst in get_nodes_in_group("raid_instances"):
 							if inst.instance_id == p.space:
-								var spot: Vector3 = inst.exit_position() + _test_spot("exit", p.display_name, -0.3)
-								worst = maxf(worst, p.global_position.distance_to(spot))
-								_test_place(p, spot)
-				print("[%s] TEST put %s at their instance's exit (furthest anyone had moved from their spot: %.2f m)" % [tag, act[2], worst])
+								worst = maxf(worst, _test_place(p, "exit", inst.exit_position(), -0.3))
+				print("[%s] TEST put %s at their instance's exit (furthest anyone already placed had moved from their spot: %.2f m)" % [tag, act[2], worst])
 			"tpinst":  # server only: put a player somewhere in their instance, relative to its origin ("Name:x:z")
 				var q = act[2].split(":")
 				for p in get_nodes_in_group("players"):
@@ -555,7 +551,15 @@ func _test_spot(where: String, who: String, x0: float) -> Vector3:
 	return Vector3(x0 - (k / 7) * 0.7, 0.05, (k % 7) * 0.7 - 2.1)
 
 
-## Server, test helper: move a player to a spot, standing still.
-func _test_place(p: Node, spot: Vector3) -> void:
+## Server, test helper: puts a player on their own spot near `origin` (the hatch or an
+## exit), standing still. Returns how far they had moved since they were last put there
+## (0 the first time), and names anyone who moved more than 1 m: something pushed them.
+func _test_place(p: Node, where: String, origin: Vector3, x0: float) -> float:
+	var placed_before := test_spots.has(where + ":" + p.display_name)
+	var spot := origin + _test_spot(where, p.display_name, x0)
+	var drift: float = p.global_position.distance_to(spot) if placed_before else 0.0
+	if drift > 1.0:
+		print("[%s] TEST %s drifted %.2f m from their %s spot: at %s, spot %s, space %d" % [tag, p.display_name, drift, where, p.global_position, spot, p.space])
 	p.global_position = spot
 	p.velocity = Vector3.ZERO
+	return drift
