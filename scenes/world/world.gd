@@ -8,6 +8,7 @@ extends Node3D
 ## $NpcSpawner copies NPC bodies to every client.
 
 const PLAYER_SCENE := preload("res://scenes/player/player.tscn")
+const FreeSpot := preload("res://scripts/util/free_spot.gd")
 
 ## Server settings, set by main.gd before the world is added (see --world, --fresh, --timescale).
 ## The NPC director and clock under $Simulation read them.
@@ -51,14 +52,10 @@ func _despawn_player(peer_id: int) -> void:
 		player.queue_free()
 
 
-## The first spawn point (in a fixed order) with nobody standing on it.
+## The first spawn point (in a fixed order) with nobody standing on it; if all are
+## taken, a free spot near one (never on top of another player: see free_spot.gd).
 func _free_spawn_point() -> Vector3:
-	for point: Node3D in spawn_points:
-		var taken := false
-		for player: Node3D in players_root.get_children():
-			if player.global_position.distance_to(point.global_position) < 1.0:
-				taken = true
-				break
-		if not taken:
-			return point.global_position
-	return spawn_points[players_root.get_child_count() % spawn_points.size()].global_position
+	var wanted: Array = spawn_points.map(func(point: Node3D) -> Vector3: return point.global_position)
+	var others: Array = players_root.get_children().map(func(player: Node3D) -> Vector3: return player.global_position)
+	var fallback: Vector3 = wanted[players_root.get_child_count() % wanted.size()]
+	return FreeSpot.pick(wanted, others, get_world_3d().direct_space_state, fallback)
