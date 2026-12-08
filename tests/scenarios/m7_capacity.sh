@@ -7,20 +7,22 @@
 source "$(dirname "$0")/_common.sh"
 P=7894
 N=21
-"$G" --headless --path . -s "$D" -- --server --port=$P --world=m7cap --fresh --tag=S --quitat=62 --logevery=100 \
+"$G" --headless --path . -s "$D" -- --server --port=$P --world=m7cap --fresh --tag=S --quitat=70 --logevery=100 \
   --tpdeploy=16,* --tpdeploy=18,* --tpdeploy=20,* --tpdeploy=22,* --tpdeploy=24,* --tpdeploy=26,* --tpdeploy=28,* \
-  --do=33,insts --do=33.5,bench --tpexit=35,* --tpexit=37,* --tpexit=39,* --tpexit=41,* --do=46,insts \
-  --tpdeploy=47,* --tpdeploy=49,* --do=56,insts > "$OUT/m7c_S.log" 2>&1 &
+  --do=37,insts --do=37.5,bench --tpexit=39,* --tpexit=41,* --tpexit=43,* --tpexit=45,* --do=52,insts \
+  --tpdeploy=53,* --tpdeploy=55,* --do=62,insts > "$OUT/m7c_S.log" 2>&1 &
 sleep 2
 for i in $(seq 1 $N); do
 	n=$(printf "P%02d" $i)
 	if [ $i -eq 1 ]; then first="--inst=16,create"; else first="--inst=$(awk "BEGIN{print 16 + 0.4 * $i}"),join:1"; fi
 	last=""
+	# (The checks come 8 s after the last join: with 22 processes starting at once on one
+	# machine, the last ones can take several seconds longer to load.)
 	# The 21st asks 2 s after the others, so it's always the one refused (22 processes
 	# start with clocks up to a second apart: 0.4 s gaps alone could swap P20 and P21).
-	[ $i -eq $N ] && first="--inst=26.4,join:1" && last="--inst=28,state --inst=46,create --inst=50,state"
-	"$G" --headless --path . -s "$D" -- --join=127.0.0.1 --port=$P --name=$n --player=m7c$n --tag=$n --quitat=58 --logevery=100 \
-	  $first --inst=$(awk "BEGIN{print 36 + 0.2 * $i}"),return --inst=$(awk "BEGIN{print 38.5 + 0.2 * $i}"),return --inst=30,state $last > "$OUT/m7c_$n.log" 2>&1 &
+	[ $i -eq $N ] && first="--inst=26.4,join:1" && last="--inst=28,state --inst=52,create --inst=56,state"
+	"$G" --headless --path . -s "$D" -- --join=127.0.0.1 --port=$P --name=$n --player=m7c$n --tag=$n --quitat=64 --logevery=100 \
+	  $first --inst=$(awk "BEGIN{print 40 + 0.2 * $i}"),return --inst=$(awk "BEGIN{print 43 + 0.2 * $i}"),return --inst=34,state $last > "$OUT/m7c_$n.log" 2>&1 &
 	sleep 0.1
 done
 wait

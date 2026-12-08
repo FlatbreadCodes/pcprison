@@ -206,7 +206,7 @@ func _process(delta: float) -> bool:
 							get_first_node_in_group("instance_manager")._request_join.rpc_id(1, int(act[2].substr(8)))
 						elif act[2] == "return":  # leave without being at the exit
 							print("[%s] FORGED return away from the exit" % tag)
-							get_first_node_in_group("instance_manager")._request_return.rpc_id(1)
+							get_first_node_in_group("raid_sessions")._req_extract.rpc_id(1, true)
 			"inst":  # scavenging instances: list | create | join:N | return | state
 				var im = get_first_node_in_group("instance_manager")
 				var q = act[2].split(":")
