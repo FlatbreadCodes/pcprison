@@ -1,0 +1,28 @@
+{
+	"comment": "Raid loot (Milestone 9). The server rolls every container and floor spot when an instance is created. A table: 'rolls' [min, max] picks from 'entries' [item id, weight, [min qty, max qty]], with 'empty' the chance (0-1) that the spot holds nothing. Containers: slots and how long searching takes. Every item id must exist in data/items/items.json. Part of the data fingerprint: server and client must have the same file.",
+	"version": 1,
+	"containers": {
+		"locker":   {"name": "Locker",           "slots": 6, "search_seconds": 2.0},
+		"toolbox":  {"name": "Toolbox",          "slots": 4, "search_seconds": 1.5},
+		"cabinet":  {"name": "Cabinet",          "slots": 6, "search_seconds": 2.5},
+		"crate":    {"name": "Crate",            "slots": 6, "search_seconds": 3.0},
+		"drawer":   {"name": "Desk drawer",      "slots": 3, "search_seconds": 1.0},
+		"washer":   {"name": "Washing machine",  "slots": 4, "search_seconds": 2.0},
+		"shelf":    {"name": "Shelf bins",       "slots": 6, "search_seconds": 2.0},
+		"fridge":   {"name": "Cold store",       "slots": 4, "search_seconds": 2.0},
+		"bench":    {"name": "Workbench drawers","slots": 6, "search_seconds": 2.0}
+	},
+	"tables": {
+		"workshop_toolbox":   {"rolls": [1, 3], "empty": 0.1,  "entries": [["metal_scrap", 45, [2, 6]], ["electronics", 25, [1, 3]], ["basic_tool", 12, [1, 1]], ["fabric", 18, [1, 2]]]},
+		"workshop_bench":     {"rolls": [2, 4], "empty": 0.05, "entries": [["metal_scrap", 50, [3, 8]], ["electronics", 30, [1, 4]], ["basic_tool", 8, [1, 1]]]},
+		"maintenance_cabinet":{"rolls": [1, 3], "empty": 0.15, "entries": [["electronics", 40, [1, 3]], ["bandage", 25, [1, 2]], ["basic_tool", 10, [1, 1]], ["metal_scrap", 25, [1, 4]]]},
+		"office_drawer":      {"rolls": [1, 2], "empty": 0.3,  "entries": [["electronics", 40, [1, 2]], ["bandage", 30, [1, 1]], ["food_supplies", 30, [1, 1]]]},
+		"laundry_washer":     {"rolls": [1, 3], "empty": 0.2,  "entries": [["fabric", 80, [2, 5]], ["bandage", 20, [1, 2]]]},
+		"staff_locker":       {"rolls": [1, 3], "empty": 0.2,  "entries": [["fabric", 30, [1, 3]], ["food_supplies", 30, [1, 2]], ["bandage", 30, [1, 2]], ["electronics", 10, [1, 1]]]},
+		"stores_shelf":       {"rolls": [2, 4], "empty": 0.1,  "entries": [["food_supplies", 45, [1, 3]], ["fabric", 25, [1, 4]], ["bandage", 15, [1, 2]], ["metal_scrap", 15, [1, 3]]]},
+		"kitchen_fridge":     {"rolls": [1, 3], "empty": 0.15, "entries": [["food_supplies", 85, [1, 3]], ["bandage", 15, [1, 1]]]},
+		"dock_crate":         {"rolls": [2, 4], "empty": 0.1,  "entries": [["metal_scrap", 35, [2, 8]], ["fabric", 25, [2, 5]], ["food_supplies", 20, [1, 3]], ["electronics", 15, [1, 2]], ["basic_tool", 5, [1, 1]]]},
+		"floor_scrap":        {"rolls": [1, 1], "empty": 0.25, "entries": [["metal_scrap", 60, [1, 3]], ["fabric", 25, [1, 2]], ["electronics", 15, [1, 1]]]},
+		"floor_supplies":     {"rolls": [1, 1], "empty": 0.25, "entries": [["food_supplies", 40, [1, 1]], ["bandage", 35, [1, 1]], ["fabric", 25, [1, 2]]]}
+	}
+}

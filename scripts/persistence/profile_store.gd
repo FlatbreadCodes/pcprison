@@ -23,7 +23,13 @@ const Inventory := preload("res://scripts/items/inventory.gd")
 const ItemDB := preload("res://scripts/items/item_db.gd")
 
 ## 1 = Milestone 6. 2 = Milestone 8: the backpack ("inventory") and "lease_epoch".
-const PROFILE_VERSION := 2
+## 3 = Milestone 9: "raid" (the in-a-raid marker), "raid_log" and "realm".
+const PROFILE_VERSION := 3
+## Milestone 9 (decision D4): the realm a profile's items belong to. Every world on this
+## machine is realm "local" for now; a profile from another realm isn't used here.
+const REALM := "local"
+## How many finished raids (extracted or abandoned) a profile remembers.
+const RAID_LOG_SIZE := 20
 const FOLDER := "user://player_profiles"
 const BACKUPS := "user://player_profiles/backups"
 const MAX_NAMES := 5
@@ -51,6 +57,12 @@ static func fresh(identity: String) -> Dictionary:
 		"lease": {},             # a copy, for reading, of who had them online (the real lease: leases.gd)
 		"lease_epoch": 0,        # the lease epoch of the server that last wrote this file
 		"inventory": {"rev": 0, "backpack": Inventory.make(ItemDB.backpack_slots())},
+		# Milestone 9. raid: {} when not in a raid, else {"raid_id", "server", "epoch", "world",
+		# "instance", "started_unix"}. While it's set the backpack above is the one the player
+		# took into the raid; only extraction (or abandoning the raid) changes that.
+		"raid": {},
+		"raid_log": [],          # [{"raid_id", "outcome": "extracted"/"abandoned", "unix"}], newest last
+		"realm": REALM,
 	}
 
 
@@ -87,6 +99,10 @@ static func load_profile(identity: String) -> Dictionary:
 			data[key] = defaults[key]
 	# The backpack: checked, never thrown away. A backpack that isn't valid makes the
 	# whole profile unusable for this session (left untouched for someone to look at).
+	if str(data.get("realm", REALM)) != REALM:
+		return {"result": Load.UNUSABLE, "data": {}, "message": "profile belongs to realm '%s', this server is realm '%s'" % [str(data.realm), REALM]}
+	if not (data.get("raid") is Dictionary) or not (data.get("raid_log") is Array):
+		return {"result": Load.UNUSABLE, "data": {}, "message": "its raid section isn't valid"}
 	var inv: Variant = data.get("inventory")
 	if not (inv is Dictionary):
 		return {"result": Load.UNUSABLE, "data": {}, "message": "its inventory section isn't a JSON object"}
@@ -109,6 +125,14 @@ static func _migrate(from_version: int, data: Dictionary, identity: String) -> S
 				return "it already has an inventory section"
 			data["inventory"] = {"rev": 0, "backpack": Inventory.make(ItemDB.backpack_slots())}
 			data["lease_epoch"] = 0
+			return ""
+		2:
+			# Milestone 8 -> 9: not in a raid, no raids yet, realm "local". The backpack is unchanged.
+			if data.has("raid"):
+				return "it already has a raid section"
+			data["raid"] = {}
+			data["raid_log"] = []
+			data["realm"] = REALM
 			return ""
 	return "there is no update from profile version %d" % from_version
 

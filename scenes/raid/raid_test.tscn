@@ -1,4 +1,4 @@
-[gd_scene load_steps=70 format=3]
+[gd_scene load_steps=102 format=3]
 
 [ext_resource type="Script" path="res://scripts/raid/raid_instance.gd" id="1_raid"]
 
@@ -36,6 +36,16 @@ metallic = 0.0
 albedo_color = Color(0.85, 0.7, 0.12, 1)
 roughness = 0.8
 metallic = 0.0
+
+[sub_resource type="StandardMaterial3D" id="mat_red"]
+albedo_color = Color(0.6, 0.12, 0.1, 1)
+roughness = 0.6
+metallic = 0.2
+
+[sub_resource type="StandardMaterial3D" id="mat_white"]
+albedo_color = Color(0.78, 0.8, 0.78, 1)
+roughness = 0.5
+metallic = 0.1
 
 [sub_resource type="BoxMesh" id="mesh_64p000_0p400_48p000"]
 size = Vector3(64, 0.4, 48)
@@ -204,6 +214,96 @@ size = Vector3(5, 0.4, 0.4)
 
 [sub_resource type="BoxShape3D" id="shape_5p000_0p400_0p400"]
 size = Vector3(5, 0.4, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_0p400_4p000_20p600"]
+size = Vector3(0.4, 4, 20.6)
+
+[sub_resource type="BoxShape3D" id="shape_0p400_4p000_20p600"]
+size = Vector3(0.4, 4, 20.6)
+
+[sub_resource type="BoxMesh" id="mesh_6p000_4p000_0p400"]
+size = Vector3(6, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_6p000_4p000_0p400"]
+size = Vector3(6, 4, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_2p800_4p000_0p400"]
+size = Vector3(2.8, 4, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_2p800_4p000_0p400"]
+size = Vector3(2.8, 4, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_2p400_0p900_0p900"]
+size = Vector3(2.4, 0.9, 0.9)
+
+[sub_resource type="BoxShape3D" id="shape_2p400_0p900_0p900"]
+size = Vector3(2.4, 0.9, 0.9)
+
+[sub_resource type="BoxMesh" id="mesh_0p700_0p400_0p400"]
+size = Vector3(0.7, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_0p700_0p400_0p400"]
+size = Vector3(0.7, 0.4, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_0p500_1p900_0p700"]
+size = Vector3(0.5, 1.9, 0.7)
+
+[sub_resource type="BoxShape3D" id="shape_0p500_1p900_0p700"]
+size = Vector3(0.5, 1.9, 0.7)
+
+[sub_resource type="BoxMesh" id="mesh_0p800_1p000_0p800"]
+size = Vector3(0.8, 1, 0.8)
+
+[sub_resource type="BoxShape3D" id="shape_0p800_1p000_0p800"]
+size = Vector3(0.8, 1, 0.8)
+
+[sub_resource type="BoxMesh" id="mesh_0p700_1p900_0p500"]
+size = Vector3(0.7, 1.9, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_0p700_1p900_0p500"]
+size = Vector3(0.7, 1.9, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_0p900_0p700_0p900"]
+size = Vector3(0.9, 0.7, 0.9)
+
+[sub_resource type="BoxShape3D" id="shape_0p900_0p700_0p900"]
+size = Vector3(0.9, 0.7, 0.9)
+
+[sub_resource type="BoxMesh" id="mesh_0p600_1p600_1p200"]
+size = Vector3(0.6, 1.6, 1.2)
+
+[sub_resource type="BoxShape3D" id="shape_0p600_1p600_1p200"]
+size = Vector3(0.6, 1.6, 1.2)
+
+[sub_resource type="BoxMesh" id="mesh_1p100_2p000_0p800"]
+size = Vector3(1.1, 2, 0.8)
+
+[sub_resource type="BoxShape3D" id="shape_1p100_2p000_0p800"]
+size = Vector3(1.1, 2, 0.8)
+
+[sub_resource type="BoxMesh" id="mesh_4p800_3p200_0p400"]
+size = Vector3(4.8, 3.2, 0.4)
+
+[sub_resource type="BoxShape3D" id="shape_4p800_3p200_0p400"]
+size = Vector3(4.8, 3.2, 0.4)
+
+[sub_resource type="BoxMesh" id="mesh_4p000_2p800_0p100"]
+size = Vector3(4, 2.8, 0.1)
+
+[sub_resource type="BoxShape3D" id="shape_4p000_2p800_0p100"]
+size = Vector3(4, 2.8, 0.1)
+
+[sub_resource type="BoxMesh" id="mesh_2p000_0p030_2p000"]
+size = Vector3(2, 0.03, 2)
+
+[sub_resource type="BoxShape3D" id="shape_2p000_0p030_2p000"]
+size = Vector3(2, 0.03, 2)
+
+[sub_resource type="BoxMesh" id="mesh_2p400_0p020_2p400"]
+size = Vector3(2.4, 0.02, 2.4)
+
+[sub_resource type="BoxShape3D" id="shape_2p400_0p020_2p400"]
+size = Vector3(2.4, 0.02, 2.4)
 
 [sub_resource type="BoxMesh" id="mesh_5p800_0p020_6p000"]
 size = Vector3(5.8, 0.02, 6)
@@ -742,6 +842,294 @@ surface_material_override/0 = SubResource("mat_metal")
 transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.5, 0.2, 1.4)
 shape = SubResource("shape_5p000_0p400_0p400")
 
+[node name="LaundryWallEast" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -20, 2, -13.7)
+mesh = SubResource("mesh_0p400_4p000_20p600")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="LaundryWallEastShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -20, 2, -13.7)
+shape = SubResource("shape_0p400_4p000_20p600")
+
+[node name="LaundryWallSouthA" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -29, 2, -3.2)
+mesh = SubResource("mesh_6p000_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="LaundryWallSouthAShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -29, 2, -3.2)
+shape = SubResource("shape_6p000_4p000_0p400")
+
+[node name="LaundryWallSouthB" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -21.6, 2, -3.2)
+mesh = SubResource("mesh_2p800_4p000_0p400")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="LaundryWallSouthBShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -21.6, 2, -3.2)
+shape = SubResource("shape_2p800_4p000_0p400")
+
+[node name="Loot_WsBench1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -12, 0.45, -23.2)
+mesh = SubResource("mesh_2p400_0p900_0p900")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Loot_WsBench1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -12, 0.45, -23.2)
+shape = SubResource("shape_2p400_0p900_0p900")
+
+[node name="Loot_WsBench2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, 0.45, -23.2)
+mesh = SubResource("mesh_2p400_0p900_0p900")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Loot_WsBench2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, 0.45, -23.2)
+shape = SubResource("shape_2p400_0p900_0p900")
+
+[node name="Loot_WsBench3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 9, 0.45, -23.2)
+mesh = SubResource("mesh_2p400_0p900_0p900")
+surface_material_override/0 = SubResource("mat_rust")
+
+[node name="Loot_WsBench3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 9, 0.45, -23.2)
+shape = SubResource("shape_2p400_0p900_0p900")
+
+[node name="Loot_WsToolbox1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -13, 0.2, -9)
+mesh = SubResource("mesh_0p700_0p400_0p400")
+surface_material_override/0 = SubResource("mat_red")
+
+[node name="Loot_WsToolbox1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -13, 0.2, -9)
+shape = SubResource("shape_0p700_0p400_0p400")
+
+[node name="Loot_WsToolbox2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -1, 0.2, -9.5)
+mesh = SubResource("mesh_0p700_0p400_0p400")
+surface_material_override/0 = SubResource("mat_red")
+
+[node name="Loot_WsToolbox2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -1, 0.2, -9.5)
+shape = SubResource("shape_0p700_0p400_0p400")
+
+[node name="Loot_WsToolbox3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 5, 0.2, -17)
+mesh = SubResource("mesh_0p700_0p400_0p400")
+surface_material_override/0 = SubResource("mat_red")
+
+[node name="Loot_WsToolbox3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 5, 0.2, -17)
+shape = SubResource("shape_0p700_0p400_0p400")
+
+[node name="Loot_WsLocker1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -19.55, 0.95, -22)
+mesh = SubResource("mesh_0p500_1p900_0p700")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Loot_WsLocker1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -19.55, 0.95, -22)
+shape = SubResource("shape_0p500_1p900_0p700")
+
+[node name="Loot_WsLocker2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -19.55, 0.95, -21.2)
+mesh = SubResource("mesh_0p500_1p900_0p700")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Loot_WsLocker2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -19.55, 0.95, -21.2)
+shape = SubResource("shape_0p500_1p900_0p700")
+
+[node name="Loot_WsLocker3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -19.55, 0.95, -20.4)
+mesh = SubResource("mesh_0p500_1p900_0p700")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Loot_WsLocker3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -19.55, 0.95, -20.4)
+shape = SubResource("shape_0p500_1p900_0p700")
+
+[node name="Loot_Washer1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -31.5, 0.5, -22)
+mesh = SubResource("mesh_0p800_1p000_0p800")
+surface_material_override/0 = SubResource("mat_white")
+
+[node name="Loot_Washer1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -31.5, 0.5, -22)
+shape = SubResource("shape_0p800_1p000_0p800")
+
+[node name="Loot_Washer2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -31.5, 0.5, -20.8)
+mesh = SubResource("mesh_0p800_1p000_0p800")
+surface_material_override/0 = SubResource("mat_white")
+
+[node name="Loot_Washer2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -31.5, 0.5, -20.8)
+shape = SubResource("shape_0p800_1p000_0p800")
+
+[node name="Loot_Washer3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -31.5, 0.5, -19.6)
+mesh = SubResource("mesh_0p800_1p000_0p800")
+surface_material_override/0 = SubResource("mat_white")
+
+[node name="Loot_Washer3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -31.5, 0.5, -19.6)
+shape = SubResource("shape_0p800_1p000_0p800")
+
+[node name="Loot_Washer4" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -31.5, 0.5, -18.4)
+mesh = SubResource("mesh_0p800_1p000_0p800")
+surface_material_override/0 = SubResource("mat_white")
+
+[node name="Loot_Washer4Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -31.5, 0.5, -18.4)
+shape = SubResource("shape_0p800_1p000_0p800")
+
+[node name="Loot_LaundryLocker" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -24, 0.95, -23.6)
+mesh = SubResource("mesh_0p700_1p900_0p500")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Loot_LaundryLockerShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -24, 0.95, -23.6)
+shape = SubResource("shape_0p700_1p900_0p500")
+
+[node name="Loot_LaundryBasket" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -21, 0.35, -10)
+mesh = SubResource("mesh_0p900_0p700_0p900")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Loot_LaundryBasketShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -21, 0.35, -10)
+shape = SubResource("shape_0p900_0p700_0p900")
+
+[node name="Loot_OfficeCabinet2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 14.6, 0.8, -21)
+mesh = SubResource("mesh_0p600_1p600_1p200")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Loot_OfficeCabinet2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 14.6, 0.8, -21)
+shape = SubResource("shape_0p600_1p600_1p200")
+
+[node name="Loot_OfficeToolbox" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 30, 0.2, -14)
+mesh = SubResource("mesh_0p700_0p400_0p400")
+surface_material_override/0 = SubResource("mat_red")
+
+[node name="Loot_OfficeToolboxShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 30, 0.2, -14)
+shape = SubResource("shape_0p700_0p400_0p400")
+
+[node name="Loot_Fridge1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -22, 1, 23.5)
+mesh = SubResource("mesh_1p100_2p000_0p800")
+surface_material_override/0 = SubResource("mat_white")
+
+[node name="Loot_Fridge1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -22, 1, 23.5)
+shape = SubResource("shape_1p100_2p000_0p800")
+
+[node name="Loot_Fridge2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -20.6, 1, 23.5)
+mesh = SubResource("mesh_1p100_2p000_0p800")
+surface_material_override/0 = SubResource("mat_white")
+
+[node name="Loot_Fridge2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -20.6, 1, 23.5)
+shape = SubResource("shape_1p100_2p000_0p800")
+
+[node name="Loot_Fridge3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -19.2, 1, 23.5)
+mesh = SubResource("mesh_1p100_2p000_0p800")
+surface_material_override/0 = SubResource("mat_white")
+
+[node name="Loot_Fridge3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -19.2, 1, 23.5)
+shape = SubResource("shape_1p100_2p000_0p800")
+
+[node name="Loot_DockCrate1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18, 1.8, 21)
+mesh = SubResource("mesh_1p200_1p200_1p200")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Loot_DockCrate1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 18, 1.8, 21)
+shape = SubResource("shape_1p200_1p200_1p200")
+
+[node name="Loot_DockCrate2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 21.5, 1.8, 18)
+mesh = SubResource("mesh_1p200_1p200_1p200")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Loot_DockCrate2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 21.5, 1.8, 18)
+shape = SubResource("shape_1p200_1p200_1p200")
+
+[node name="Loot_DockLocker1" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, 0.95, 23.6)
+mesh = SubResource("mesh_0p700_1p900_0p500")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Loot_DockLocker1Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0, 0.95, 23.6)
+shape = SubResource("shape_0p700_1p900_0p500")
+
+[node name="Loot_DockLocker2" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.8, 0.95, 23.6)
+mesh = SubResource("mesh_0p700_1p900_0p500")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Loot_DockLocker2Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 0.8, 0.95, 23.6)
+shape = SubResource("shape_0p700_1p900_0p500")
+
+[node name="Loot_DockLocker3" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 1.6, 0.95, 23.6)
+mesh = SubResource("mesh_0p700_1p900_0p500")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="Loot_DockLocker3Shape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 1.6, 0.95, 23.6)
+shape = SubResource("shape_0p700_1p900_0p500")
+
+[node name="ShutterFrame" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 27, 2.8, 23.75)
+mesh = SubResource("mesh_4p800_3p200_0p400")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="ShutterFrameShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 27, 2.8, 23.75)
+shape = SubResource("shape_4p800_3p200_0p400")
+
+[node name="ShutterSlats" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 27, 2.6, 23.5)
+mesh = SubResource("mesh_4p000_2p800_0p100")
+surface_material_override/0 = SubResource("mat_hazard")
+
+[node name="ShutterSlatsShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, 27, 2.6, 23.5)
+shape = SubResource("shape_4p000_2p800_0p100")
+
+[node name="DrainHatchPlate" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -26, 0.015, -15)
+mesh = SubResource("mesh_2p000_0p030_2p000")
+surface_material_override/0 = SubResource("mat_metal")
+
+[node name="DrainHatchPlateShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -26, 0.015, -15)
+shape = SubResource("shape_2p000_0p030_2p000")
+
+[node name="DrainHatchRim" type="MeshInstance3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -26, 0.01, -15)
+mesh = SubResource("mesh_2p400_0p020_2p400")
+surface_material_override/0 = SubResource("mat_hazard")
+
+[node name="DrainHatchRimShape" type="CollisionShape3D" parent="Geometry"]
+transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -26, 0.01, -15)
+shape = SubResource("shape_2p400_0p020_2p400")
+
 [node name="StartStripe" type="MeshInstance3D" parent="Geometry"]
 transform = Transform3D(1.00000, -0.00000, 0.00000, 0.00000, 1.00000, 0.00000, -0.00000, 0.00000, 1.00000, -28.9, 0.01, 0)
 mesh = SubResource("mesh_5p800_0p020_6p000")
@@ -786,23 +1174,394 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.5, 0.05, 0.75)
 [node name="Start8" type="Marker3D" parent="StartPoints"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27.5, 0.05, 2.25)
 
-[node name="Extraction" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0, 0)
+[node name="Extractions" type="Node3D" parent="."]
 
-[node name="Light" type="OmniLight3D" parent="Extraction"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 3, 0)
+[node name="EastGate" type="Marker3D" parent="Extractions"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0, 0)
+metadata/label = "East gate"
+metadata/radius = 3
+
+[node name="Light" type="OmniLight3D" parent="Extractions/EastGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
 light_color = Color(0.4, 1, 0.5, 1)
 light_energy = 2.0
 omni_range = 8.0
 
-[node name="Sign" type="Label3D" parent="Extraction"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -0.6, 4.2, 0)
+[node name="Sign" type="Label3D" parent="Extractions/EastGate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
+billboard = 1
 pixel_size = 0.01
 modulate = Color(0.55, 1, 0.6, 1)
 outline_size = 10
-font_size = 64
-text = "EXIT
-back to the prison"
+font_size = 56
+text = "EXTRACT: EAST GATE\nhold E here (3 s)"
+
+[node name="DockShutter" type="Marker3D" parent="Extractions"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 1.2, 21)
+metadata/label = "Loading dock shutter"
+metadata/radius = 2.5
+
+[node name="Light" type="OmniLight3D" parent="Extractions/DockShutter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(0.4, 1, 0.5, 1)
+light_energy = 2.0
+omni_range = 8.0
+
+[node name="Sign" type="Label3D" parent="Extractions/DockShutter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
+billboard = 1
+pixel_size = 0.01
+modulate = Color(0.55, 1, 0.6, 1)
+outline_size = 10
+font_size = 56
+text = "EXTRACT: LOADING DOCK SHUTTER\nhold E here (3 s)"
+
+[node name="DrainHatch" type="Marker3D" parent="Extractions"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, -15)
+metadata/label = "Laundry drain hatch"
+metadata/radius = 2
+
+[node name="Light" type="OmniLight3D" parent="Extractions/DrainHatch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+light_color = Color(0.4, 1, 0.5, 1)
+light_energy = 2.0
+omni_range = 8.0
+
+[node name="Sign" type="Label3D" parent="Extractions/DrainHatch"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
+billboard = 1
+pixel_size = 0.01
+modulate = Color(0.55, 1, 0.6, 1)
+outline_size = 10
+font_size = 56
+text = "EXTRACT: LAUNDRY DRAIN HATCH\nhold E here (3 s)"
+
+[node name="LootSpots" type="Node3D" parent="."]
+
+[node name="WsBench1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -23.2)
+metadata/kind = "container"
+metadata/table = "workshop_bench"
+metadata/container = "bench"
+
+[node name="WsBench2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -23.2)
+metadata/kind = "container"
+metadata/table = "workshop_bench"
+metadata/container = "bench"
+
+[node name="WsBench3" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, -23.2)
+metadata/kind = "container"
+metadata/table = "workshop_bench"
+metadata/container = "bench"
+
+[node name="WsToolbox1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -9)
+metadata/kind = "container"
+metadata/table = "workshop_toolbox"
+metadata/container = "toolbox"
+
+[node name="WsToolbox2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -9.5)
+metadata/kind = "container"
+metadata/table = "workshop_toolbox"
+metadata/container = "toolbox"
+
+[node name="WsToolbox3" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -17)
+metadata/kind = "container"
+metadata/table = "workshop_toolbox"
+metadata/container = "toolbox"
+
+[node name="WsLocker1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.55, 0, -22)
+metadata/kind = "container"
+metadata/table = "staff_locker"
+metadata/container = "locker"
+
+[node name="WsLocker2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.55, 0, -21.2)
+metadata/kind = "container"
+metadata/table = "staff_locker"
+metadata/container = "locker"
+
+[node name="WsLocker3" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.55, 0, -20.4)
+metadata/kind = "container"
+metadata/table = "staff_locker"
+metadata/container = "locker"
+
+[node name="Washer1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.5, 0, -22)
+metadata/kind = "container"
+metadata/table = "laundry_washer"
+metadata/container = "washer"
+
+[node name="Washer2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.5, 0, -20.8)
+metadata/kind = "container"
+metadata/table = "laundry_washer"
+metadata/container = "washer"
+
+[node name="Washer3" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.5, 0, -19.6)
+metadata/kind = "container"
+metadata/table = "laundry_washer"
+metadata/container = "washer"
+
+[node name="Washer4" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31.5, 0, -18.4)
+metadata/kind = "container"
+metadata/table = "laundry_washer"
+metadata/container = "washer"
+
+[node name="LaundryLocker" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, -23.6)
+metadata/kind = "container"
+metadata/table = "staff_locker"
+metadata/container = "locker"
+
+[node name="LaundryBasket" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -21, 0, -10)
+metadata/kind = "container"
+metadata/table = "laundry_washer"
+metadata/container = "crate"
+
+[node name="OfficeDrawer" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 0, -19.4)
+metadata/kind = "container"
+metadata/table = "office_drawer"
+metadata/container = "drawer"
+
+[node name="OfficeCabinet1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0, -22.25)
+metadata/kind = "container"
+metadata/table = "maintenance_cabinet"
+metadata/container = "cabinet"
+
+[node name="OfficeCabinet2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 0, -21)
+metadata/kind = "container"
+metadata/table = "maintenance_cabinet"
+metadata/container = "cabinet"
+
+[node name="OfficeToolbox" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -14)
+metadata/kind = "container"
+metadata/table = "workshop_toolbox"
+metadata/container = "toolbox"
+
+[node name="Shelf1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, 8)
+metadata/kind = "container"
+metadata/table = "stores_shelf"
+metadata/container = "shelf"
+
+[node name="Shelf2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, 12)
+metadata/kind = "container"
+metadata/table = "stores_shelf"
+metadata/container = "shelf"
+
+[node name="Shelf3" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18, 0, 16)
+metadata/kind = "container"
+metadata/table = "stores_shelf"
+metadata/container = "shelf"
+
+[node name="Shelf4" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 8)
+metadata/kind = "container"
+metadata/table = "stores_shelf"
+metadata/container = "shelf"
+
+[node name="Fridge1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, 23.5)
+metadata/kind = "container"
+metadata/table = "kitchen_fridge"
+metadata/container = "fridge"
+
+[node name="Fridge2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.6, 0, 23.5)
+metadata/kind = "container"
+metadata/table = "kitchen_fridge"
+metadata/container = "fridge"
+
+[node name="Fridge3" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.2, 0, 23.5)
+metadata/kind = "container"
+metadata/table = "kitchen_fridge"
+metadata/container = "fridge"
+
+[node name="Crate1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 8)
+metadata/kind = "container"
+metadata/table = "dock_crate"
+metadata/container = "crate"
+
+[node name="Crate4" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 14)
+metadata/kind = "container"
+metadata/table = "dock_crate"
+metadata/container = "crate"
+
+[node name="Crate8" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 9)
+metadata/kind = "container"
+metadata/table = "dock_crate"
+metadata/container = "crate"
+
+[node name="Crate6" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0, 20)
+metadata/kind = "container"
+metadata/table = "dock_crate"
+metadata/container = "crate"
+
+[node name="DockCrate1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 1.2, 21)
+metadata/kind = "container"
+metadata/table = "dock_crate"
+metadata/container = "crate"
+
+[node name="DockCrate2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.5, 1.2, 18)
+metadata/kind = "container"
+metadata/table = "dock_crate"
+metadata/container = "crate"
+
+[node name="DockLocker1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 23.6)
+metadata/kind = "container"
+metadata/table = "staff_locker"
+metadata/container = "locker"
+
+[node name="DockLocker2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0, 23.6)
+metadata/kind = "container"
+metadata/table = "staff_locker"
+metadata/container = "locker"
+
+[node name="DockLocker3" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0, 23.6)
+metadata/kind = "container"
+metadata/table = "staff_locker"
+metadata/container = "locker"
+
+[node name="FloorCorridorW" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, 0)
+metadata/kind = "floor"
+metadata/table = "floor_scrap"
+
+[node name="FloorCorridorM" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+metadata/kind = "floor"
+metadata/table = "floor_supplies"
+
+[node name="FloorCorridorE" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 1)
+metadata/kind = "floor"
+metadata/table = "floor_scrap"
+
+[node name="FloorWorkshop1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -7)
+metadata/kind = "floor"
+metadata/table = "floor_scrap"
+
+[node name="FloorWorkshop2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -20)
+metadata/kind = "floor"
+metadata/table = "floor_scrap"
+
+[node name="FloorLaundry1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 0, -10)
+metadata/kind = "floor"
+metadata/table = "floor_supplies"
+
+[node name="FloorLaundry2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 0, -20)
+metadata/kind = "floor"
+metadata/table = "floor_supplies"
+
+[node name="FloorOffice" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -14)
+metadata/kind = "floor"
+metadata/table = "floor_supplies"
+
+[node name="FloorStores1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0, 10)
+metadata/kind = "floor"
+metadata/table = "floor_supplies"
+
+[node name="FloorStores2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, 14)
+metadata/kind = "floor"
+metadata/table = "floor_supplies"
+
+[node name="FloorStores3" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, 20)
+metadata/kind = "floor"
+metadata/table = "floor_scrap"
+
+[node name="FloorDock1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 1.2, 18.5)
+metadata/kind = "floor"
+metadata/table = "floor_scrap"
+
+[node name="FloorSouth1" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 6)
+metadata/kind = "floor"
+metadata/table = "floor_scrap"
+
+[node name="FloorSouth2" type="Marker3D" parent="LootSpots"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 6)
+metadata/kind = "floor"
+metadata/table = "floor_supplies"
+
+[node name="RoomSign1" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 4.6, -18)
+billboard = 1
+pixel_size = 0.01
+modulate = Color(1, 0.9, 0.6, 1)
+outline_size = 10
+font_size = 48
+text = "WORKSHOP"
+
+[node name="RoomSign2" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 3.6, -12)
+billboard = 1
+pixel_size = 0.01
+modulate = Color(1, 0.9, 0.6, 1)
+outline_size = 10
+font_size = 48
+text = "LAUNDRY"
+
+[node name="RoomSign3" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21, 3.6, -16)
+billboard = 1
+pixel_size = 0.01
+modulate = Color(1, 0.9, 0.6, 1)
+outline_size = 10
+font_size = 48
+text = "MAINTENANCE OFFICE"
+
+[node name="RoomSign4" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 3.8, 12)
+billboard = 1
+pixel_size = 0.01
+modulate = Color(1, 0.9, 0.6, 1)
+outline_size = 10
+font_size = 48
+text = "KITCHEN STORES"
+
+[node name="RoomSign5" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 4.4, 17)
+billboard = 1
+pixel_size = 0.01
+modulate = Color(1, 0.9, 0.6, 1)
+outline_size = 10
+font_size = 48
+text = "LOADING DOCK"
 
 [node name="EntrySign" type="Label3D" parent="."]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -31.4, 4.0, 0)

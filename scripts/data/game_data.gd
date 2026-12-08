@@ -6,6 +6,7 @@ extends RefCounted
 const ROSTER: Roster = preload("res://data/roster/starting_roster.tres")
 const SCHEDULE: Schedule = preload("res://data/schedule/standard_day.tres")
 const ItemDB := preload("res://scripts/items/item_db.gd")
+const LootTables := preload("res://scripts/raid/loot_tables.gd")
 
 static var _fingerprint := ""
 
@@ -16,6 +17,7 @@ static func fingerprint() -> String:
 		for resource: Resource in [ROSTER, SCHEDULE]:
 			parts.append(_describe(resource))
 		parts.append(ItemDB.raw_text())   # the item definitions (Milestone 8)
+		parts.append(LootTables.raw_text())   # raid loot tables (Milestone 9)
 		_fingerprint = "\n".join(parts).sha256_text().left(16)
 	return _fingerprint
 

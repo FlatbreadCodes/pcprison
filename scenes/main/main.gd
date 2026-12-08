@@ -4,12 +4,13 @@ extends Node
 ## The server puts the world scene into $Level. $LevelSpawner (a MultiplayerSpawner)
 ## then creates the same world on every client, including clients that join later.
 
+const LootTables := preload("res://scripts/raid/loot_tables.gd")
 const WORLD_SCENE := preload("res://scenes/world/test_yard.tscn")
 const CrashPoints := preload("res://scripts/persistence/crash_points.gd")
 const WorldLock := preload("res://scripts/persistence/world_lock.gd")
 
 ## Server world options from the command line (see _apply_command_line).
-var _world_options := {"save_name": "default", "fresh_world": false, "debug_speed": 1.0, "start_time": "", "instance_capacity": 0, "max_instances": 0}
+var _world_options := {"save_name": "default", "fresh_world": false, "debug_speed": 1.0, "start_time": "", "instance_capacity": 0, "max_instances": 0, "raid_reconnect_seconds": 0.0, "loot_seed": -1}
 
 @onready var level: Node3D = $Level
 @onready var menu: Control = $UI/MainMenu
@@ -46,6 +47,17 @@ func _on_join_requested(address: String, port: int) -> void:
 
 
 func _start_server(port: int, dedicated: bool) -> void:
+	# The raid loot tables must be valid before any raid can be made (Milestone 9).
+	var loot_problem := LootTables.problems()
+	if loot_problem != "":
+		var bad := "Can't start a server: the raid loot tables (%s) are invalid: %s." % [LootTables.PATH, loot_problem]
+		push_error("[Loot] " + bad)
+		print("[Loot] REFUSED: " + bad)
+		if dedicated:
+			get_tree().quit.call_deferred(1)
+		else:
+			menu.show_status(bad, true)
+		return
 	# Only one server at a time may run a world (world_lock.gd), host or dedicated alike.
 	var locked := WorldLock.acquire(_world_options.save_name, "dedicated" if dedicated else "host", port)
 	if not locked.ok:
@@ -153,6 +165,8 @@ func _apply_command_line() -> void:
 	_world_options.start_time = str(args.get("start", ""))
 	_world_options.instance_capacity = maxi(0, int(args.get("instance-capacity", 0)))
 	_world_options.max_instances = maxi(0, int(args.get("max-instances", 0)))
+	_world_options.raid_reconnect_seconds = maxf(0.0, float(args.get("raid-reconnect-seconds", 0)))
+	_world_options.loot_seed = int(args.get("loot-seed", -1))
 	if float(args.get("lease-seconds", 0)) > 0:
 		Profiles.set_lease_seconds(maxf(3.0, float(args["lease-seconds"])))
 	if args.get("test-crash-at", "") != "":

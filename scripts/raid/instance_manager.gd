@@ -24,8 +24,14 @@ extends Node3D
 ## view below). Gameplay isolation still comes from the server checks.
 ##
 ## Rules: at most CAPACITY players an instance (20), anyone may join one that has
-## room (even long after it started), players leave on their own through the exit,
-## and an instance closes as soon as nobody is in it. No timer.
+## room (even long after it started), players leave on their own by extracting, and an
+## instance closes as soon as nobody is in it. No timer.
+##
+## Raids (Milestone 9, raid_sessions.gd, the child node "Raid"): deploying needs a
+## saved profile (decision D7) and first writes the in-a-raid marker; leaving is
+## extraction (hold E at an extraction point for 3 s); a player who disconnects keeps
+## their place for the reconnect window (D2): it counts against the capacity and keeps
+## the instance open (D8). Each new instance gets fresh loot from the server.
 ##
 ## Testing-only options (main.gd): --instance-capacity=N lowers the capacity so
 ## "full" can be tried with 2-3 players; --max-instances=N.
@@ -34,6 +40,7 @@ extends Node3D
 ## copies the instance nodes to (only) their members.
 
 const RAID_SCENE := preload("res://scenes/raid/raid_test.tscn")
+const RaidSessions := preload("res://scripts/raid/raid_sessions.gd")
 const FreeSpot := preload("res://scripts/util/free_spot.gd")
 const CAPACITY := 20
 const MAX_INSTANCES := 8
@@ -59,10 +66,15 @@ var _view_timer := 0.0
 
 @onready var world: Node3D = get_parent()
 @onready var players_root: Node3D = world.get_node("Players")
+## Raid sessions and loot (every peer has it, at the same path, for its RPCs).
+var raid: Node
 
 
 func _ready() -> void:
 	add_to_group("instance_manager")
+	raid = RaidSessions.new()
+	raid.name = "Raid"
+	add_child(raid)
 	if not multiplayer.is_server():
 		return
 	var cap: Variant = world.get("instance_capacity")
@@ -94,8 +106,9 @@ func describe() -> Array:
 	var lines: Array = []
 	for id in _instances:
 		var inst: Dictionary = _instances[id]
-		lines.append("#%d slot %d at x=%d: %d/%d %s" % [id, inst.slot, int(inst.node.global_position.x), inst.members.size(), _capacity,
-				str(inst.members.map(func(p: int) -> String: return Network.players.get(p, {}).get("name", str(p))))])
+		lines.append("#%d slot %d at x=%d: %d/%d %s%s" % [id, inst.slot, int(inst.node.global_position.x), _taken(id), _capacity,
+				str(inst.members.map(func(p: int) -> String: return Network.players.get(p, {}).get("name", str(p)))),
+				(" + %d held for reconnecting players" % raid.reserved(id)) if raid.reserved(id) > 0 else ""])
 	return lines
 
 
@@ -114,9 +127,14 @@ func request_join(instance_id: int) -> void:
 	_request_join.rpc_id(Network.SERVER_ID, instance_id)
 
 
-## Any game: leave the instance through its exit.
+## Any game: start extracting (the player must be at an extraction point and stay
+## there for 3 s; request_return_cancel() stops it). Milestone 7's instant exit is gone.
 func request_return() -> void:
-	_request_return.rpc_id(Network.SERVER_ID)
+	raid.request_extract(true)
+
+
+func request_return_cancel() -> void:
+	raid.request_extract(false)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -135,10 +153,19 @@ func _request_create() -> void:
 	var peer := _sender()
 	if not _rate_ok(peer) or not _at_deploy_point(peer, true):
 		return
+	var problem: String = raid.deploy_problem(peer)
+	if problem != "":
+		_refuse(peer, problem)
+		return
 	if _instances.size() >= _max_instances:
 		_refuse(peer, "All %d scavenging instances are in use. Join one, or try again soon." % _max_instances)
 		return
 	var id := _create_instance()
+	problem = raid.begin(peer, id)
+	if problem != "":
+		_refuse(peer, problem)
+		_close_if_empty(id)
+		return
 	_transfer(peer, id)
 
 
@@ -153,29 +180,15 @@ func _request_join(instance_id: Variant) -> void:
 		_refuse(peer, "That instance has closed.")
 		_send_list(peer)
 		return
-	var inst: Dictionary = _instances[instance_id]
-	if inst.members.size() >= _capacity:
-		_refuse(peer, "Instance #%d is full (%d/%d)." % [instance_id, inst.members.size(), _capacity])
+	if _taken(instance_id) >= _capacity:
+		_refuse(peer, "Instance #%d is full (%d/%d)." % [instance_id, _taken(instance_id), _capacity])
 		_send_list(peer)
 		return
+	var problem: String = raid.begin(peer, instance_id)
+	if problem != "":
+		_refuse(peer, problem)
+		return
 	_transfer(peer, instance_id)
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _request_return() -> void:
-	if not multiplayer.is_server():
-		return
-	var peer := _sender()
-	var player: Node3D = players_root.get_node_or_null(str(peer))
-	if player == null or not _rate_ok(peer):
-		return
-	var id: int = player.space
-	if id == HUB or not _instances.has(id):
-		return
-	if not _instances[id].node.near_exit(player.global_position):
-		_refuse(peer, "Get to the exit first.")
-		return
-	_transfer(peer, HUB)
 
 
 # --- Server: moving players between spaces ------------------------------------------------
@@ -196,12 +209,14 @@ func _create_instance() -> int:
 	node.position = SLOT_ORIGIN + SLOT_SPACING * slot
 	_instances[id] = {"node": node, "slot": slot, "members": []}
 	add_child(node, true)
+	raid.instance_created(id, node)
 	print("[Instance] #%d created (slot %d, %d instance%s running)." % [id, slot, _instances.size(), "" if _instances.size() == 1 else "s"])
 	return id
 
 
 ## Moves a player to a space (an instance id, or HUB) and updates who sees what.
-func _transfer(peer: int, to_space: int) -> void:
+## `at`: where in an instance (a reconnecting player goes back where they were).
+func _transfer(peer: int, to_space: int, at := Vector3.INF) -> void:
 	var player: Node3D = players_root.get_node_or_null(str(peer))
 	if player == null:
 		return
@@ -217,6 +232,8 @@ func _transfer(peer: int, to_space: int) -> void:
 		var starts: Array = inst.node.start_positions()
 		var first: int = (inst.members.size() - 1) % starts.size()
 		var wanted: Array = starts.slice(first) + starts.slice(0, first)  # spread out: start with this member's own point
+		if at != Vector3.INF:
+			wanted = [at] + wanted
 		where = FreeSpot.pick(wanted, _positions_in(to_space, peer), get_world_3d().direct_space_state, starts[first])
 	player.place_in_space(to_space, where)
 	_update_counts()
@@ -236,21 +253,52 @@ func _members(id: int) -> int:
 	return _instances[id].members.size() if _instances.has(id) else 0
 
 
+## Places taken in an instance: players inside plus places held for reconnecting ones (D8).
+func _taken(id: int) -> int:
+	return _members(id) + raid.reserved(id)
+
+
 func _close_if_empty(id: int) -> void:
-	if id == HUB or not _instances.has(id) or not _instances[id].members.is_empty():
+	if id == HUB or not _instances.has(id) or not _instances[id].members.is_empty() or raid.reserved(id) > 0:
 		return
 	var node: Node3D = _instances[id].node
 	_instances.erase(id)
+	raid.instance_closed(id)
 	node.queue_free()
 	print("[Instance] #%d closed (empty). %d running." % [id, _instances.size()])
 
 
+# --- Server: called by raid_sessions.gd ----------------------------------------------------
+
+func instance_node(id: int) -> Node3D:
+	return _instances[id].node if _instances.has(id) else null
+
+
+## An extracted player goes back to the prison.
+func send_to_hub(peer: int) -> void:
+	_transfer(peer, HUB)
+
+
+## A reconnecting player goes back into their instance, where they were.
+func resume_into(peer: int, id: int, at: Vector3) -> void:
+	if _instances.has(id) and players_root.get_node_or_null(str(peer)):
+		_transfer(peer, id, at)
+
+
+## A place held for a disconnected player is given up (their raid was abandoned).
+func release_place(id: int) -> void:
+	_update_counts()
+	_close_if_empty(id)
+	refresh_visibility.call_deferred()
+
+
 ## A disconnected player leaves their instance (and it closes if they were the last).
 func _on_departed(peer: int, _info: Dictionary) -> void:
+	raid.on_departed(peer, _info)   # first: a raid held for them keeps their place
 	for id in _instances.keys():
 		if peer in _instances[id].members:
 			_instances[id].members.erase(peer)
-			print("[Instance] %s disconnected inside #%d (%d/%d left)." % [_info.get("name", "?"), id, _members(id), _capacity])
+			print("[Instance] %s disconnected inside #%d (%d/%d places taken, %d held for reconnecting players)." % [_info.get("name", "?"), id, _taken(id), _capacity, raid.reserved(id)])
 			_update_counts()
 			_close_if_empty(id)
 	refresh_visibility.call_deferred()
@@ -312,7 +360,7 @@ func _at_deploy_point(peer: int, say: bool) -> bool:
 func _send_list(peer: int) -> void:
 	var list: Array = []
 	for id in _instances:
-		var n := _members(id)
+		var n := _taken(id)
 		list.append({"id": id, "name": "The Old Workshops #%d" % id, "players": n, "capacity": _capacity, "full": n >= _capacity})
 	if peer == multiplayer.get_unique_id() or peer in multiplayer.get_peers():
 		_list_state.rpc_id(peer, list, _instances.size() < _max_instances)

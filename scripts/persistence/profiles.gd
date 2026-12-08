@@ -16,6 +16,16 @@ extends Node
 ## On joining, any unfinished backpack/stash transfer is finished first
 ## (inventory_journal.gd), then the profile (with its backpack) is used.
 ##
+## Raids (Milestone 9, raid_sessions.gd): begin_raid() writes the in-a-raid marker;
+## end_raid() is the extraction (or abandoning): ONE crash-safe write that sets the
+## new backpack, clears the marker and logs the raid, so a crash leaves either the
+## old file (not extracted: the backpack taken in) or the new one (extracted), never
+## both. A profile still marked as in a raid when it's loaded is abandoned, unless
+## this server is holding that very raid for the player (they're reconnecting within
+## the 3-minute window): then the raid resumes. While a raid is held for a
+## disconnected player their entry stays here ("away") and keeps the lease, so no
+## other server can use their backpack meanwhile.
+##
 ## When it saves: when a player joins (load or create), when they leave, every
 ## 60 s for connected players (play time), when the server stops, and at once
 ## whenever their backpack changes (commit_backpack / inventory_service.gd).
@@ -72,6 +82,10 @@ func admit(identity: String) -> String:
 		return "Can't join: %s." % got.reason
 	_admitted[identity] = int(got.epoch)
 	print("[Lease] %s: lease taken by this server (epoch %d)." % [identity, int(got.epoch)])
+	if online.has(identity) and online[identity].get("away", false):
+		# They're back while a raid is held for them: the new epoch replaces the away entry
+		# (whose epoch is no longer the lease's: renewing it would fail).
+		online.erase(identity)
 	return ""
 
 
@@ -196,13 +210,26 @@ func _on_registered(_peer: int, info: Dictionary) -> void:
 		inv_ok = false
 		why = "Your save was written by a newer lease; your inventory is paused this session."
 		push_error("[Lease] %s: profile written under epoch %d, ours is %d." % [identity, int(data.lease_epoch), epoch])
+	var notice := ""
+	var marker: Dictionary = data.get("raid", {})
+	if not marker.is_empty():
+		var sessions := get_tree().get_first_node_in_group("raid_sessions")
+		if sessions and sessions.can_resume(identity, str(marker.get("raid_id", ""))):
+			print("[Raid] %s: still in raid %s on this server; resuming it." % [identity, str(marker.raid_id)])
+		else:
+			# Decisions D2/D3: a raid that can't be resumed is over. The backpack on disk is
+			# the one taken in (raid loot is only ever written by extraction): keep it.
+			_log_raid(data, str(marker.get("raid_id", "?")), "abandoned")
+			print("[Raid] %s: raid %s ended without extraction (%s); they keep the backpack they took in." % [identity, str(marker.get("raid_id", "?")),
+					"the server that ran it stopped" if str(marker.get("server", "")) != Network.server_run_id() else "it's no longer held for them"])
+			notice = "Your last scavenging run ended before you extracted. You kept what you took in; anything you found there is lost."
 	var names: Array = data.names
 	names.erase(info.name)
 	names.push_front(info.name)
 	data.names = names.slice(0, ProfileStore.MAX_NAMES)
 	data.last_role = info.role
 	data.sessions = int(data.sessions) + 1
-	online[identity] = {"data": data, "joined_msec": Time.get_ticks_msec(), "usable": true, "epoch": epoch, "inventory": inv_ok, "why": why}
+	online[identity] = {"data": data, "joined_msec": Time.get_ticks_msec(), "usable": true, "epoch": epoch, "inventory": inv_ok, "why": why, "notice": notice}
 	_save(identity, true)
 	print("[Profile] %s %s profile for %s: session %d, first seen %s." % ["Created" if loaded.result == ProfileStore.Load.NEW else "Loaded",
 			identity, info.name, int(data.sessions), Time.get_datetime_string_from_unix_time(int(data.created_unix), true)])
@@ -217,6 +244,14 @@ func _on_departed(_peer: int, info: Dictionary) -> void:
 		Leases.release(identity, Network.server_run_id(), int(_admitted[identity]))
 		_admitted.erase(identity)
 	if not online.has(identity):
+		return
+	var sessions := get_tree().get_first_node_in_group("raid_sessions")
+	if sessions and sessions.holds(identity) and not online[identity].get("lost", false):
+		# A raid is held for them (decision D2): keep the profile and the lease until they
+		# come back or the raid is abandoned (release_away).
+		online[identity].away = true
+		_save(identity, true)
+		print("[Lease] %s: kept while their raid is held for them." % identity)
 		return
 	_save(identity, false)
 	var entry: Dictionary = online[identity]
@@ -293,3 +328,84 @@ func _lost(identity: String, reason: String) -> void:
 	var peer := Network.peer_for_identity(identity)
 	if peer != 0:
 		Network.kick(peer, "Your character's save is now held by another server (this server lost it: %s)." % reason)
+
+
+# --- Raids (Milestone 9) ------------------------------------------------------------------
+
+## Server: the player's raid marker ({} = not in a raid).
+func raid_marker(identity: String) -> Dictionary:
+	return online.get(identity, {}).get("data", {}).get("raid", {})
+
+
+## Server: a message for the player from loading their profile (e.g. a raid that ended), once.
+func take_notice(identity: String) -> String:
+	var entry: Dictionary = online.get(identity, {})
+	var text := str(entry.get("notice", ""))
+	entry.erase("notice")
+	return text
+
+
+## Server: marks the player as in a raid (one guarded write; the backpack is untouched).
+## Returns "" or why not (then nothing changed).
+func begin_raid(identity: String, marker: Dictionary) -> String:
+	var entry: Dictionary = online.get(identity, {})
+	if not entry.get("usable", false) or entry.get("lost", false):
+		return "Your profile isn't available."
+	if not raid_marker(identity).is_empty():
+		return "You're already in a scavenging run."
+	var data: Dictionary = entry.data.duplicate(true)
+	data.raid = marker.duplicate()
+	data.lease_epoch = int(entry.epoch)
+	var result := guarded(identity, func() -> Error: return ProfileStore.save_profile(identity, data))
+	if not result.ok:
+		return "Couldn't save that you're deploying (%s); you stay here." % result.reason
+	entry.data.raid = data.raid
+	return ""
+
+
+## Server: ends the raid `raid_id`. With a backpack (extraction) it becomes the saved
+## backpack; with null (abandoned) the backpack taken in stays. ONE crash-safe, lease-
+## guarded write: the backpack, the cleared marker and the log entry land together or
+## not at all. Returns "" or why not (then nothing changed, and the raid goes on).
+func end_raid(identity: String, raid_id: String, new_backpack: Variant, outcome: String) -> String:
+	var entry: Dictionary = online.get(identity, {})
+	if not entry.get("usable", false) or entry.get("lost", false):
+		return "your profile isn't available"
+	if str(raid_marker(identity).get("raid_id", "")) != raid_id:
+		return "that run isn't the one on your profile"
+	var data: Dictionary = entry.data.duplicate(true)
+	if new_backpack is Dictionary:
+		data.inventory.backpack = new_backpack
+		data.inventory.rev = int(data.inventory.rev) + 1
+	_log_raid(data, raid_id, outcome)
+	data.lease_epoch = int(entry.epoch)
+	CrashPoints.at("extract_before_write" if outcome == "extracted" else "abandon_before_write")
+	var result := guarded(identity, func() -> Error: return ProfileStore.save_profile(identity, data))
+	if not result.ok:
+		return "not saved (%s)" % result.reason
+	CrashPoints.at("extract_after_write" if outcome == "extracted" else "abandon_after_write")
+	entry.data.inventory = data.inventory
+	entry.data.raid = data.raid
+	entry.data.raid_log = data.raid_log
+	entry.data.lease_epoch = data.lease_epoch
+	return ""
+
+
+## Server: the raid held for a disconnected player is over: save and release their lease.
+func release_away(identity: String) -> void:
+	var entry: Dictionary = online.get(identity, {})
+	if entry.is_empty() or not entry.get("away", false):
+		return
+	_save(identity, false)
+	online.erase(identity)
+	if int(entry.get("epoch", 0)) > 0 and not entry.get("lost", false):
+		Leases.release(identity, Network.server_run_id(), int(entry.epoch))
+		print("[Lease] %s: lease released." % identity)
+
+
+## Clears the marker and remembers the raid (in a profile dictionary, not saved here).
+func _log_raid(data: Dictionary, raid_id: String, outcome: String) -> void:
+	data.raid = {}
+	var log: Array = data.get("raid_log", [])
+	log.append({"raid_id": raid_id, "outcome": outcome, "unix": int(Time.get_unix_time_from_system())})
+	data.raid_log = log.slice(maxi(0, log.size() - ProfileStore.RAID_LOG_SIZE))

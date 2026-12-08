@@ -19,6 +19,9 @@ var start_time := ""
 ## Testing only (--instance-capacity, --max-instances): read by the instance manager. 0 = the normal value.
 var instance_capacity := 0
 var max_instances := 0
+## Testing only (--raid-reconnect-seconds, --loot-seed): read by raid_sessions.gd. 0 / -1 = normal.
+var raid_reconnect_seconds := 0.0
+var loot_seed := -1
 
 @onready var players_root: Node3D = $Players
 @onready var spawn_points: Array[Node] = $SpawnPoints.get_children()
