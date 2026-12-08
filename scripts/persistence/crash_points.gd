@@ -14,6 +14,10 @@ extends RefCounted
 ##                         "journal", "<world>.stashes", "leases"): the new data is in <file>.tmp,
 ##                         the old file not yet moved
 ##   write_after_bak:<folder>  ...the old file has been moved to .bak, the new one not yet in place
+##   extract_before_write  Milestone 9: an extraction, before its one profile write (profiles.gd end_raid)
+##   extract_after_write   ...right after it, before the player is moved back to the prison
+##   abandon_before_write  a raid abandoned (reconnect window ran out), before its write
+##   abandon_after_write   ...right after it
 
 ## "point" or "point@N" (only the Nth time that point is reached).
 static var armed := ""

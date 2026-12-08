@@ -42,6 +42,9 @@ signal inventory_ready(identity: String)
 
 ## Server: identity -> {"data": Dictionary, "joined_msec": int, "usable": bool, "epoch": int,
 ##   "inventory": bool (backpack may be used), "why": String (why not)}.
+## What a player is told when their last run ended without extraction (decisions D2/D3).
+const ABANDONED_NOTICE := "Your last scavenging run ended before you extracted. You kept what you took in; anything you found there is lost."
+
 var online := {}
 ## Server: leases taken by admit() for players not registered yet: identity -> epoch.
 var _admitted := {}
@@ -222,7 +225,10 @@ func _on_registered(_peer: int, info: Dictionary) -> void:
 			_log_raid(data, str(marker.get("raid_id", "?")), "abandoned")
 			print("[Raid] %s: raid %s ended without extraction (%s); they keep the backpack they took in." % [identity, str(marker.get("raid_id", "?")),
 					"the server that ran it stopped" if str(marker.get("server", "")) != Network.server_run_id() else "it's no longer held for them"])
-			notice = "Your last scavenging run ended before you extracted. You kept what you took in; anything you found there is lost."
+			notice = ABANDONED_NOTICE
+	elif not data.get("raid_log", []).is_empty() and data.raid_log[-1] is Dictionary and data.raid_log[-1].get("untold", false):
+		data.raid_log[-1].erase("untold")   # saved below
+		notice = ABANDONED_NOTICE
 	var names: Array = data.names
 	names.erase(info.name)
 	names.push_front(info.name)
@@ -377,7 +383,8 @@ func end_raid(identity: String, raid_id: String, new_backpack: Variant, outcome:
 	if new_backpack is Dictionary:
 		data.inventory.backpack = new_backpack
 		data.inventory.rev = int(data.inventory.rev) + 1
-	_log_raid(data, raid_id, outcome)
+	# Ended while they're away (the reconnect window ran out): tell them next time they join.
+	_log_raid(data, raid_id, outcome, entry.get("away", false) and outcome != "extracted")
 	data.lease_epoch = int(entry.epoch)
 	CrashPoints.at("extract_before_write" if outcome == "extracted" else "abandon_before_write")
 	var result := guarded(identity, func() -> Error: return ProfileStore.save_profile(identity, data))
@@ -404,8 +411,11 @@ func release_away(identity: String) -> void:
 
 
 ## Clears the marker and remembers the raid (in a profile dictionary, not saved here).
-func _log_raid(data: Dictionary, raid_id: String, outcome: String) -> void:
+func _log_raid(data: Dictionary, raid_id: String, outcome: String, untold := false) -> void:
 	data.raid = {}
 	var log: Array = data.get("raid_log", [])
-	log.append({"raid_id": raid_id, "outcome": outcome, "unix": int(Time.get_unix_time_from_system())})
+	var e := {"raid_id": raid_id, "outcome": outcome, "unix": int(Time.get_unix_time_from_system())}
+	if untold:
+		e.untold = true   # (cleared once the player has been told, when they next join)
+	log.append(e)
 	data.raid_log = log.slice(maxi(0, log.size() - ProfileStore.RAID_LOG_SIZE))

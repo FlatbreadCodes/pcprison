@@ -83,6 +83,11 @@ func _process(delta: float) -> bool:
 				if p.display_name == k[0] and k[1] == "shelf" and shelf and not shelf.near(p.global_position, 1.2):
 					p.global_position = shelf.use_position() + Vector3(0, 0.05, 0)
 					print("[%s] TEST keep %s at the shelf" % [tag, k[0]])
+				elif p.display_name == k[0] and k[1] == "deploy" and p.space == 0:
+					var dp = get_first_node_in_group("deploy_points")
+					if dp and p.global_position.distance_to(dp.use_position()) > 1.5:
+						p.global_position = dp.use_position() + Vector3(0.6, 0.05, 0)
+						print("[%s] TEST keep %s at the hatch" % [tag, k[0]])
 				elif p.display_name == k[0] and k[1] == "locker":
 					var cell: String = get_first_node_in_group("officer_duties").cell_of(p.identity)
 					var pc = _director().player_cell(cell) if cell != "" else {}
