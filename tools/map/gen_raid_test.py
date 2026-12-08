@@ -250,6 +250,7 @@ for name, label, x, y, z, radius in extractions:
                'light_color = Color(0.4, 1, 0.5, 1)\nlight_energy = 2.0\nomni_range = 8.0\n\n')
     out.append(f'[node name="Sign" type="Label3D" parent="Extractions/{name}"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)\n'
                'billboard = 1\npixel_size = 0.01\nmodulate = Color(0.55, 1, 0.6, 1)\noutline_size = 10\nfont_size = 56\n'
+               'visibility_range_begin = 4.0\n'
                f'text = "EXTRACT: {label.upper()}\\nhold E here (3 s)"\n\n')
 
 # Loot spots (containers and floor loot), read by scripts/raid/raid_instance.gd.

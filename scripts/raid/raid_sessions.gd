@@ -741,10 +741,7 @@ func _answer(peer: int, ok: bool, text: String) -> void:
 
 func _notice(peer: int, text: String) -> void:
 	if peer != 0 and Network.players.has(peer):
-		_result.rpc_id(peer, true, text)
-		var duties := world.get_node_or_null("Simulation/OfficerDuties")
-		if duties:
-			duties.notice(peer, text)
+		_result.rpc_id(peer, true, text)   # (shown as the message under the run banner / at the top)
 
 
 func _stacks(c: Dictionary) -> int:

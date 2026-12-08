@@ -1194,6 +1194,7 @@ pixel_size = 0.01
 modulate = Color(0.55, 1, 0.6, 1)
 outline_size = 10
 font_size = 56
+visibility_range_begin = 4.0
 text = "EXTRACT: EAST GATE\nhold E here (3 s)"
 
 [node name="DockShutter" type="Marker3D" parent="Extractions"]
@@ -1214,6 +1215,7 @@ pixel_size = 0.01
 modulate = Color(0.55, 1, 0.6, 1)
 outline_size = 10
 font_size = 56
+visibility_range_begin = 4.0
 text = "EXTRACT: LOADING DOCK SHUTTER\nhold E here (3 s)"
 
 [node name="DrainHatch" type="Marker3D" parent="Extractions"]
@@ -1234,6 +1236,7 @@ pixel_size = 0.01
 modulate = Color(0.55, 1, 0.6, 1)
 outline_size = 10
 font_size = 56
+visibility_range_begin = 4.0
 text = "EXTRACT: LAUNDRY DRAIN HATCH\nhold E here (3 s)"
 
 [node name="LootSpots" type="Node3D" parent="."]
