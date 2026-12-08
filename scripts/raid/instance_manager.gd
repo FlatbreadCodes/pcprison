@@ -34,6 +34,7 @@ extends Node3D
 ## copies the instance nodes to (only) their members.
 
 const RAID_SCENE := preload("res://scenes/raid/raid_test.tscn")
+const FreeSpot := preload("res://scripts/util/free_spot.gd")
 const CAPACITY := 20
 const MAX_INSTANCES := 8
 const SLOT_ORIGIN := Vector3(1000, 0, 0)
@@ -214,7 +215,9 @@ func _transfer(peer: int, to_space: int) -> void:
 		var inst: Dictionary = _instances[to_space]
 		inst.members.append(peer)
 		var starts: Array = inst.node.start_positions()
-		where = starts[(inst.members.size() - 1) % starts.size()]
+		var first: int = (inst.members.size() - 1) % starts.size()
+		var wanted: Array = starts.slice(first) + starts.slice(0, first)  # spread out: start with this member's own point
+		where = FreeSpot.pick(wanted, _positions_in(to_space, peer), get_world_3d().direct_space_state, starts[first])
 	player.place_in_space(to_space, where)
 	_update_counts()
 	var name_: String = player.display_name
@@ -277,19 +280,21 @@ func refresh_visibility() -> void:
 			sync.update_visibility(peer)
 
 
-## A free spot next to the deployment point for someone coming back.
+## A free spot next to the deployment point for someone coming back (never on top of
+## another player: see free_spot.gd).
 func _hub_arrival(peer: int) -> Vector3:
 	var point: Node3D = get_tree().get_first_node_in_group("deploy_points")
 	var spots: Array = point.arrival_positions()
-	for spot: Vector3 in spots:
-		var taken := false
-		for other in players_root.get_children():
-			if str(other.name) != str(peer) and int(other.space) == HUB and other.global_position.distance_to(spot) < 0.8:
-				taken = true
-				break
-		if not taken:
-			return spot
-	return spots[peer % spots.size()]
+	return FreeSpot.pick(spots, _positions_in(HUB, peer), get_world_3d().direct_space_state, spots[peer % spots.size()])
+
+
+## Where the players in a space are now (everyone but `except_peer`).
+func _positions_in(space_id: int, except_peer: int) -> Array:
+	var out: Array = []
+	for other in players_root.get_children():
+		if str(other.name) != str(except_peer) and int(other.space) == space_id:
+			out.append(other.global_position)
+	return out
 
 
 func _at_deploy_point(peer: int, say: bool) -> bool:
