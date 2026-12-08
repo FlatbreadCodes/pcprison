@@ -4,6 +4,8 @@ extends SceneTree
 ## logs every player this peer can see.
 ## Extra user args: --walk=<action>,<from_s>,<to_s>  --jumpat=<s>  --quitat=<s>  --tag=X
 
+const FreeSpot := preload("res://scripts/util/free_spot.gd")
+
 var t := 0.0
 var next_log := 0.0
 var walks := []  # [action, from, to]
@@ -24,8 +26,11 @@ var seen_peers := {}  # name -> peer id of players this game has seen (for forge
 var frames := 0
 var ptotal := 0.0
 var pmax := 0.0
+var on_file := []  # [[path, cmd], ...]: run "--inv" cmd once that file exists (--onfile=PATH,cmd)
 var keep_at := []  # server: [[name, where], ...] players kept at a place (--keepat=Name:shelf)
 var keep_timer := 0.0
+var test_spots := {}  # server: "where:name" -> grid spot index, kept for the whole run (see _test_spot)
+var test_moved := {}  # server: "where:name" -> the player's spawn_position when we last placed them
 
 func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -39,12 +44,13 @@ func _initialize() -> void:
 		elif a.begins_with("--camyaw="): cam_yaw = float(a.substr(9))
 		elif a.begins_with("--rejoinat="): rejoin_at = float(a.substr(11))
 		elif a.begins_with("--port="): rejoin_port = int(a.substr(7))
-		elif a.begins_with("--goto=") or a.begins_with("--talk=") or a.begins_with("--choose=") or a.begins_with("--setrel=") or a.begins_with("--abuse=") or a.begins_with("--abuse2=") or a.begins_with("--addmin=") or a.begins_with("--teleportat=") or a.begins_with("--dump=") or a.begins_with("--door=") or a.begins_with("--profile=") or a.begins_with("--tp=") or a.begins_with("--tpnpc=") or a.begins_with("--do=") or a.begins_with("--yaw=") or a.begins_with("--file=") or a.begins_with("--hud=") or a.begins_with("--disc=") or a.begins_with("--act=") or a.begins_with("--actref=") or a.begins_with("--tpobs=") or a.begins_with("--discobs=") or a.begins_with("--forge=") or a.begins_with("--hudsel=") or a.begins_with("--inst=") or a.begins_with("--tpdeploy=") or a.begins_with("--tpexit=") or a.begins_with("--tpinst=") or a.begins_with("--inv=") or a.begins_with("--tpinv=") or a.begins_with("--sinv="):
+		elif a.begins_with("--goto=") or a.begins_with("--talk=") or a.begins_with("--choose=") or a.begins_with("--setrel=") or a.begins_with("--abuse=") or a.begins_with("--abuse2=") or a.begins_with("--addmin=") or a.begins_with("--teleportat=") or a.begins_with("--dump=") or a.begins_with("--door=") or a.begins_with("--profile=") or a.begins_with("--tp=") or a.begins_with("--tpnpc=") or a.begins_with("--do=") or a.begins_with("--yaw=") or a.begins_with("--file=") or a.begins_with("--hud=") or a.begins_with("--disc=") or a.begins_with("--act=") or a.begins_with("--actref=") or a.begins_with("--tpobs=") or a.begins_with("--discobs=") or a.begins_with("--forge=") or a.begins_with("--hudsel=") or a.begins_with("--inst=") or a.begins_with("--tpdeploy=") or a.begins_with("--tpexit=") or a.begins_with("--tpinst=") or a.begins_with("--inv=") or a.begins_with("--tpinv=") or a.begins_with("--sinv=") or a.begins_with("--raid=") or a.begins_with("--sraid=") or a.begins_with("--tpspot=") or a.begins_with("--tpext="):
 			var q := a.substr(2).split("=")
 			var r := q[1].split(",")
 			actions.append([float(r[0]), q[0], r[1]])
 		elif a.begins_with("--watch="): watch_npcs = Array(a.substr(8).split(","))
 		elif a.begins_with("--keepat="): keep_at.append(a.substr(9).split(":"))
+		elif a.begins_with("--onfile="): on_file.append(Array(a.substr(9).split(",", true, 1)))
 		elif a.begins_with("--teleport="):
 			var q := a.substr(11).split(",")
 			teleport = Vector3(float(q[0]), 0.05, float(q[1]))
@@ -77,6 +83,11 @@ func _process(delta: float) -> bool:
 				if p.display_name == k[0] and k[1] == "shelf" and shelf and not shelf.near(p.global_position, 1.2):
 					p.global_position = shelf.use_position() + Vector3(0, 0.05, 0)
 					print("[%s] TEST keep %s at the shelf" % [tag, k[0]])
+				elif p.display_name == k[0] and k[1] == "deploy" and p.space == 0:
+					var dp = get_first_node_in_group("deploy_points")
+					if dp and p.global_position.distance_to(dp.use_position()) > 1.5:
+						p.global_position = dp.use_position() + Vector3(0.6, 0.05, 0)
+						print("[%s] TEST keep %s at the hatch" % [tag, k[0]])
 				elif p.display_name == k[0] and k[1] == "locker":
 					var cell: String = get_first_node_in_group("officer_duties").cell_of(p.identity)
 					var pc = _director().player_cell(cell) if cell != "" else {}
@@ -87,6 +98,11 @@ func _process(delta: float) -> bool:
 						if Vector2(spot.x - p.global_position.x, spot.z - p.global_position.z).length() > 0.5:
 							p.global_position = spot
 							print("[%s] TEST keep %s at the footlocker of cell %s" % [tag, k[0], cell])
+	for f in on_file.duplicate():
+		if FileAccess.file_exists(f[0]):
+			on_file.erase(f)
+			print("[%s] trigger %s -> inv %s" % [tag, f[0].get_file(), f[1]])
+			actions.push_front([t, "inv", f[1]])
 	while actions.size() and t >= actions[0][0]:
 		var act = actions.pop_front()
 		var talk = get_first_node_in_group("npc_interactions")
@@ -190,7 +206,7 @@ func _process(delta: float) -> bool:
 							get_first_node_in_group("instance_manager")._request_join.rpc_id(1, int(act[2].substr(8)))
 						elif act[2] == "return":  # leave without being at the exit
 							print("[%s] FORGED return away from the exit" % tag)
-							get_first_node_in_group("instance_manager")._request_return.rpc_id(1)
+							get_first_node_in_group("raid_sessions")._req_extract.rpc_id(1, true)
 			"inst":  # scavenging instances: list | create | join:N | return | state
 				var im = get_first_node_in_group("instance_manager")
 				var q = act[2].split(":")
@@ -202,21 +218,19 @@ func _process(delta: float) -> bool:
 					"state": print("[%s] SPACE %s" % [tag, JSON.stringify(_space_state())])
 			"tpdeploy":  # server only: put a named player (or * for everyone in the hub) at the hatch
 				var dp = get_first_node_in_group("deploy_points")
-				var i := 0
+				var worst := 0.0
 				for p in get_nodes_in_group("players"):
 					if (act[2] == "*" and p.space == 0) or p.display_name == act[2]:
-						p.global_position = dp.use_position() + Vector3(-(i / 6) * 0.7, 0.05, (i % 6) * 0.7 - 1.75)  # a grid inside its 3 m reach
-						i += 1
-				print("[%s] TEST put %s at the deployment hatch" % [tag, act[2]])
+						worst = maxf(worst, _test_place(p, "deploy", dp.use_position(), 0.0))
+				print("[%s] TEST put %s at the deployment hatch (furthest anyone already placed had moved from their spot: %.2f m)" % [tag, act[2], worst])
 			"tpexit":  # server only: put a named player (or * for everyone in instances) at their instance's exit
-				var i := 0
+				var worst := 0.0
 				for p in get_nodes_in_group("players"):
 					if (act[2] == "*" and p.space != 0) or p.display_name == act[2]:
 						for inst in get_nodes_in_group("raid_instances"):
-							if inst.instance_id == p.space:  # spread out, so nobody is pushed away by someone else
-								p.global_position = inst.exit_position() + Vector3(-0.3 - (i / 6) * 0.7, 0.05, (i % 6) * 0.7 - 1.75)  # a grid inside its 3 m reach
-								i += 1
-				print("[%s] TEST put %s at their instance's exit" % [tag, act[2]])
+							if inst.instance_id == p.space:
+								worst = maxf(worst, _test_place(p, "exit", inst.exit_position(), -0.3))
+				print("[%s] TEST put %s at their instance's exit (furthest anyone already placed had moved from their spot: %.2f m)" % [tag, act[2], worst])
 			"tpinst":  # server only: put a player somewhere in their instance, relative to its origin ("Name:x:z")
 				var q = act[2].split(":")
 				for p in get_nodes_in_group("players"):
@@ -284,6 +298,78 @@ func _process(delta: float) -> bool:
 								var s0 = svc.view.bp.slots[int(q[2])]
 								print("[%s] FORGED a request with an old number (1)" % tag)
 								svc.raw_request("move", [1, "bp", int(q[2]), str(s0.uid), "bp", int(q[3]), 1])
+			"tpspot":  # server only: put a player next to a loot spot in their instance ("Name:Spot"; "Name:Spot:far" 5 m off)
+				var q = act[2].split(":")
+				for p in get_nodes_in_group("players"):
+					if p.display_name == q[0]:
+						for inst in get_nodes_in_group("raid_instances"):
+							if inst.instance_id == p.space:
+								var at: Vector3 = _beside(inst.spot_position(q[1]), 5.0 if q.size() > 2 and q[2] == "far" else 1.0, p)
+								p.global_position = at
+								print("[%s] TEST put %s by %s (%.1f m away)" % [tag, q[0], q[1], Vector2(at.x - inst.spot_position(q[1]).x, at.z - inst.spot_position(q[1]).z).length()])
+			"tpext":  # server only: put a player in a given extraction point ("Name:DrainHatch")
+				var q = act[2].split(":")
+				for p in get_nodes_in_group("players"):
+					if p.display_name == q[0]:
+						for inst in get_nodes_in_group("raid_instances"):
+							if inst.instance_id == p.space:
+								for e in inst.extractions():
+									if e.name == q[1]:
+										p.global_position = e.pos + Vector3(0, 0.05, 0)
+										print("[%s] TEST put %s in extraction %s" % [tag, q[0], q[1]])
+			"raid":  # Milestone 9, client: search:Spot | close | take:slot | takeall | pickup:Spot | extract | release | state | forge:...
+				var raid = get_first_node_in_group("raid_sessions")
+				var q = act[2].split(":")
+				match q[0]:
+					"search": print("[%s] E -> search %s" % [tag, q[1]]); raid.request_search(q[1])
+					"close": print("[%s] close the container" % tag); raid.request_close()
+					"take": print("[%s] take slot %s" % [tag, q[1]]); raid.request_take(int(q[1]))
+					"takeall": print("[%s] take all" % tag); raid.request_take_all()
+					"pickup": print("[%s] E -> pick up %s" % [tag, q[1]]); raid.request_pickup(q[1])
+					"extract": print("[%s] hold E to extract" % tag); get_first_node_in_group("instance_manager").request_return()
+					"release": print("[%s] release E" % tag); get_first_node_in_group("instance_manager").request_return_cancel()
+					"state": print("[%s] RAID %s" % [tag, JSON.stringify(_raid_state())])
+					"forge":  # TEST ONLY: requests a cheating client might send
+						match q[1]:
+							"take":  # take from a container that isn't open for us ("forge:take:Spot:slot:uid")
+								print("[%s] FORGED take from %s slot %s" % [tag, q[2], q[3]])
+								raid.raw_request("take", [raid._next_seq(), q[2], int(q[3]), q[4] if q.size() > 4 else "it-forged-1-abc"])
+							"takeuid":  # take from the open container with a made-up item id
+								print("[%s] FORGED take with a made-up item id" % tag)
+								raid.raw_request("take", [raid._next_seq(), str(raid.loot_view.get("spot", "")), 0, "it-forged-1-abc"])
+							"slot":  # take from a slot that doesn't exist
+								var st = Inventory_stack(raid.loot_view, 0)
+								for bad in [-1, 99]:
+									print("[%s] FORGED take from slot %d" % [tag, bad])
+									raid.raw_request("take", [raid._next_seq(), str(raid.loot_view.get("spot", "")), bad, st])
+							"pickup":  # pick up from where we are ("forge:pickup:Spot")
+								print("[%s] FORGED pick up of %s from here" % [tag, q[2]])
+								raid.raw_request("pickup", [raid._next_seq(), q[2]])
+							"search":  # search from where we are ("forge:search:Spot")
+								print("[%s] FORGED search of %s from here" % [tag, q[2]])
+								raid.raw_request("search", [raid._next_seq(), q[2]])
+							"types":
+								print("[%s] FORGED raid requests with wrong types" % tag)
+								raid.raw_request("take", [raid._next_seq(), 5, "0", 7])
+								raid.raw_request("pickup", [raid._next_seq(), 12])
+								raid.raw_request("search", [raid._next_seq(), ["WsBench1"]])
+								raid.raw_request("search", ["9", "WsBench1"])
+							"replay":  # the same take twice with the same number
+								var st = Inventory_stack(raid.loot_view, int(q[2]))
+								var n: int = raid._next_seq()
+								print("[%s] FORGED the same take twice (#%d)" % [tag, n])
+								raid.raw_request("take", [n, str(raid.loot_view.get("spot", "")), int(q[2]), st])
+								raid.raw_request("take", [n, str(raid.loot_view.get("spot", "")), int(q[2]), st])
+							"flood":  # 40 requests at once
+								print("[%s] FORGED 40 searches at once" % tag)
+								for i in 40:
+									raid.raw_request("search", [raid._next_seq(), q[2]])
+			"sraid":  # server: state | container:Instance:Spot
+				var raid = get_first_node_in_group("raid_sessions")
+				var q = act[2].split(":")
+				match q[0]:
+					"state": print("[%s] SRAID %s" % [tag, JSON.stringify(raid.describe())])
+					"container": print("[%s] SCONT %s %s" % [tag, q[2], JSON.stringify(raid.container_of(int(q[1]), q[2]))])
 			"tpinv":  # server only: "Name:locker" (at their footlocker), "Name:shelf", "Name:yard", "Name:locker_of:Other"
 				var q = act[2].split(":")
 				for p in get_nodes_in_group("players"):
@@ -535,3 +621,92 @@ func _space_state() -> Dictionary:
 	return {"space": me.space if me else -1, "door_open": door.open if door else null, "inst_x": inst_x, "players": names, "npcs": get_nodes_in_group("npcs").size(), "instances": insts,
 			"prompt": hud.prompt_label.text if hud and hud.prompt_label.visible else "", "banner": hud.raid_label.text if hud and hud.raid_label.visible else "",
 			"list": im.menu_list if im else [], "pos": [snappedf(me.global_position.x, 0.1), snappedf(me.global_position.z, 0.1)] if me else []}
+
+
+
+## Server, test helper: a player's own grid spot near the hatch or an exit, as an offset
+## from it. Each player keeps the same spot for the whole run, so placing everyone again
+## never drops a player onto a spot someone else is still standing on (the grid used to
+## be re-packed every time, which stacked players and the physics flung them). 7 rows of
+## 3, 0.7 m apart (players are 0.6 m wide): the furthest of 21 spots is 2.7 m away,
+## inside the 3 m reach with room to spare.
+func _test_spot(where: String, who: String, x0: float) -> Vector3:
+	var key := where + ":" + who
+	if not test_spots.has(key):
+		test_spots[key] = test_spots.keys().filter(func(k: String) -> bool: return k.begins_with(where + ":")).size()
+	var k: int = test_spots[key]
+	return Vector3(x0 - (k / 7) * 0.7, 0.05, (k % 7) * 0.7 - 2.1)
+
+
+## Server, test helper: puts a player on their own spot near `origin` (the hatch or an
+## exit), standing still. Returns how far they had moved since they were last put there
+## (0 the first time, or if the game moved them since), and names anyone who moved
+## more than 1 m: something pushed them.
+func _test_place(p: Node, where: String, origin: Vector3, x0: float) -> float:
+	var key: String = where + ":" + p.display_name
+	# Only count drift if we placed them here before and the game hasn't moved them since
+	# (entering or leaving a run sets a new spawn_position).
+	var placed_before: bool = test_moved.has(key) and test_moved[key] == p.spawn_position
+	var spot := origin + _test_spot(where, p.display_name, x0)
+	var drift: float = p.global_position.distance_to(spot) if placed_before else 0.0
+	if drift > 1.0:
+		print("[%s] TEST %s drifted %.2f m from their %s spot: at %s, spot %s, space %d" % [tag, p.display_name, drift, where, p.global_position, spot, p.space])
+	p.global_position = spot
+	p.velocity = Vector3.ZERO
+	test_moved[key] = p.spawn_position
+	return drift
+
+
+## A free spot `dist` metres from `pos` with open ground (server; for placing test players).
+func _beside(pos: Vector3, dist: float, who: Node) -> Vector3:
+	var others := []
+	for o in get_nodes_in_group("players"):
+		if o != who:
+			others.append(o.global_position)
+	var space = who.get_world_3d().direct_space_state
+	for r in [dist, dist + 0.3, dist + 0.6, dist - 0.3]:
+		for i in 16:
+			var a := TAU * i / 16.0
+			var spot: Vector3 = pos + Vector3(cos(a) * r, 0.05, sin(a) * r)
+			if FreeSpot._nobody_near(spot, others) and FreeSpot._open_ground(pos, spot, space):
+				return spot
+	return pos + Vector3(dist, 0.05, 0)
+
+
+## A stack's uid in a container view ("" if none).
+func Inventory_stack(view: Dictionary, slot: int) -> String:
+	if not view.has("c") or slot < 0 or slot >= view.c.slots.size() or not (view.c.slots[slot] is Dictionary):
+		return "it-none"
+	return str(view.c.slots[slot].uid)
+
+
+## This game's raid state (client).
+func _raid_state() -> Dictionary:
+	var raid = get_first_node_in_group("raid_sessions")
+	var svc = get_first_node_in_group("inventory_service")
+	if raid == null:
+		return {}
+	var view := {}
+	if not raid.loot_view.is_empty():
+		var stacks := []
+		for st in raid.loot_view.c.slots:
+			if st is Dictionary:
+				stacks.append("%s x%d" % [st.def, int(st.qty)])
+		view = {"spot": raid.loot_view.spot, "label": raid.loot_view.label, "stacks": stacks}
+	var counts := {}
+	for k in raid.spot_states:
+		counts[raid.spot_states[k]] = int(counts.get(raid.spot_states[k], 0)) + 1
+	var floor := []
+	for k in raid.floor_items:
+		if raid.floor_items[k] != null:
+			floor.append(k)
+	floor.sort()
+	var carry := []
+	var bp = svc.view.get("bp", {}) if svc else {}
+	if bp is Dictionary and bp.has("slots"):
+		for st in bp.slots:
+			if st is Dictionary:
+				carry.append("%s x%d" % [st.def, int(st.qty)])
+	return {"searching": raid.searching.get("spot", ""), "extracting": raid.extracting.get("label", ""), "view": view,
+			"spots": counts, "floor": floor, "carry": carry, "in_raid": svc.view.get("raid", false) if svc else false,
+			"result": svc.last_result if svc else {}}

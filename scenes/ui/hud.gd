@@ -60,12 +60,32 @@ var _deploy_asked := 0.0
 var inventory_panel: Control
 var _item_prompt := ""
 
+# Raids (Milestone 9)
+const LootTables := preload("res://scripts/raid/loot_tables.gd")
+const Inventory := preload("res://scripts/items/inventory.gd")
+const SEARCH_REACH := 1.9   # a little inside the server's 2 m, so a prompt is never refused
+const PICKUP_REACH := 1.9
+var _raid_target := ""
+var _holding_extract := false
+var _raid_bar: ProgressBar
+var _last_view_spot := ""
+
 
 func _ready() -> void:
 	leave_button.pressed.connect(func() -> void: leave_requested.emit())
 	inventory_panel = InventoryPanel.new()
 	inventory_panel.name = "InventoryPanel"
 	add_child(inventory_panel)
+	_raid_bar = ProgressBar.new()
+	_raid_bar.name = "RaidProgress"
+	_raid_bar.show_percentage = false
+	_raid_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_raid_bar.offset_left = -200
+	_raid_bar.offset_right = 200
+	_raid_bar.offset_top = -116
+	_raid_bar.offset_bottom = -104
+	_raid_bar.visible = false
+	add_child(_raid_bar)
 
 
 func _process(_delta: float) -> void:
@@ -85,6 +105,12 @@ func _process(_delta: float) -> void:
 	_update_duty()
 	_update_space()
 	_update_items()
+	var raid := _raid()
+	if raid:
+		var spot: String = raid.loot_view.get("spot", "")
+		if spot != "" and spot != _last_view_spot and not inventory_panel.is_open:
+			inventory_panel.set_open(true)   # a search finished: show what's inside, beside the carry
+		_last_view_spot = spot
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -351,8 +377,8 @@ func _update_duty() -> void:
 	var duties := _duties()
 	var role := _local_role()
 	controls_label.text = OFFICER_CONTROLS if role == "officer" else (INMATE_CONTROLS if role == "inmate" else CONTROLS)
-	if duties == null or duties.my_state.is_empty():
-		duty_panel.visible = false
+	if duties == null or duties.my_state.is_empty() or _my_space() != 0:
+		duty_panel.visible = false   # (in a scavenging run the run banner takes the top of the screen)
 		notice_label.text = ""
 		report_panel.visible = false
 		return
@@ -512,9 +538,13 @@ func _my_space() -> int:
 
 ## [E] at the hatch or the exit; in the run menu: number keys join, N starts a new run.
 func _deploy_input(event: InputEvent) -> bool:
+	var manager := _instances()
+	if manager and _holding_extract and event.is_action_released("interact"):
+		_holding_extract = false
+		manager.request_return_cancel()   # let go of E before the 3 s: cancelled
+		return true
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return false
-	var manager := _instances()
 	if manager == null:
 		return false
 	if _report_mode == "deploy":
@@ -537,7 +567,15 @@ func _deploy_input(event: InputEvent) -> bool:
 		_deploy_asked = Time.get_ticks_msec() / 1000.0
 		return true
 	if event.is_action_pressed("interact") and _space_prompt == "exit":
-		manager.request_return()
+		manager.request_return()   # hold E: the server times 3 s (releasing E cancels, below)
+		_holding_extract = true
+		return true
+	var raid := _raid()
+	if raid and event.is_action_pressed("interact") and _space_prompt == "search":
+		raid.request_search(_raid_target)
+		return true
+	if raid and event.is_action_pressed("interact") and _space_prompt == "pickup":
+		raid.request_pickup(_raid_target)
 		return true
 	return false
 
@@ -546,6 +584,7 @@ func _update_space() -> void:
 	var me := _local_player()
 	var space := _my_space()
 	_space_prompt = ""
+	_raid_bar.visible = false
 	if me == null:
 		raid_label.visible = false
 		return
@@ -563,21 +602,102 @@ func _update_space() -> void:
 			_deploy_asked = Time.get_ticks_msec() / 1000.0
 			_instances().request_list()  # keep the counts fresh while the menu is open
 		return
-	# In a scavenging instance.
+	# In a scavenging instance (Milestone 9): the run banner with the extraction points,
+	# then one prompt: extracting / searching progress, extraction, pick up, search.
 	if _report_mode == "deploy":
 		_report_mode = ""
 	var inst: Node3D = null
 	for node in get_tree().get_nodes_in_group("raid_instances"):
 		if node.instance_id == space:
 			inst = node
+	var raid := _raid()
 	raid_label.visible = true
-	var count := ("%d in this run" % inst.player_count) if inst else "joining..."
-	raid_label.text = "SCAVENGING RUN  ·  The Old Workshops #%d  ·  %s\nExit: the green-lit door at the east end" % [space, count]
 	prompt_label.visible = false
-	if inst and inst.near_exit(me.global_position):
+	_raid_bar.visible = false
+	if inst == null or raid == null:
+		raid_label.text = "SCAVENGING RUN  ·  #%d  ·  joining..." % space
+		return
+	var lines := PackedStringArray()
+	lines.append("SCAVENGING RUN  ·  The Old Workshops #%d  ·  %d in this run  ·  no timer: leave when you like" % [space, inst.player_count])
+	var bp: Variant = _inventory().view.get("bp") if _inventory() else null
+	if bp is Dictionary and bp.has("size"):
+		lines.append("Carrying %d / %d slots  ·  saved only when you extract" % [Inventory.used_slots(bp), int(bp.size)])
+	var exits := PackedStringArray()
+	for e: Dictionary in inst.extractions():
+		var to: Vector3 = e.pos - me.global_position
+		exits.append("%s %d m %s" % [e.label, int(Vector2(to.x, to.z).length()), _direction(me, to)])
+	lines.append("Extraction:  " + "   ·   ".join(exits))
+	raid_label.text = "\n".join(lines)
+	var now := Time.get_ticks_msec()
+	if not raid.extracting.is_empty():
+		_show_progress("Extracting via %s... keep holding E and stay in the zone" % raid.extracting.label, raid.extracting, now)
+		return
+	_holding_extract = false
+	if not raid.searching.is_empty():
+		_show_progress("Searching %s... stay close (moving away stops it)" % raid.searching.label, raid.searching, now)
+		return
+	var point: String = inst.extraction_at(me.global_position)
+	if point != "":
 		_space_prompt = "exit"
 		prompt_label.visible = true
-		prompt_label.text = "[E]  Leave through the exit: back to the prison"
+		prompt_label.text = "[Hold E]  Extract via %s: back to the prison with what you carry" % inst.extraction_label(point)
+		return
+	if talk_panel.visible:
+		return
+	# The nearest floor item, then the nearest container, within reach.
+	var item_spot := ""
+	var item_d := 99.0
+	var box_spot := ""
+	var box_d := 99.0
+	for spot: Dictionary in inst.loot_spots():
+		if absf(spot.pos.y - me.global_position.y) > 2.0:
+			continue
+		var d := Vector2(spot.pos.x - me.global_position.x, spot.pos.z - me.global_position.z).length()
+		if spot.kind == "floor" and raid.floor_items.get(spot.name) != null and d <= PICKUP_REACH and d < item_d:
+			item_spot = spot.name; item_d = d
+		elif spot.kind == "container" and d <= SEARCH_REACH and d < box_d:
+			box_spot = spot.name; box_d = d
+	var kind := "pickup" if item_spot != "" else ("search" if box_spot != "" else "")
+	var best := item_spot if item_spot != "" else box_spot
+	_raid_target = best
+	if kind == "pickup":
+		var item: Array = raid.floor_items[best]
+		_space_prompt = "pickup"
+		prompt_label.visible = true
+		prompt_label.text = "[E]  Pick up %s%s" % [item[2], ("  x%d" % int(item[1])) if int(item[1]) > 1 else ""]
+	elif kind == "search":
+		var label: String = LootTables.container(inst.spot_container(best)).get("name", "container")
+		var state: String = raid.spot_states.get(best, "new")
+		if raid.loot_view.get("spot", "") == best and inventory_panel.is_open:
+			return
+		_space_prompt = "search"
+		prompt_label.visible = true
+		prompt_label.text = {"new": "[E]  Search %s", "searched": "[E]  Open %s (searched)", "empty": "[E]  %s (empty)"}.get(state, "[E]  Search %s") % label
+
+
+func _show_progress(text: String, what: Dictionary, now: int) -> void:
+	prompt_label.visible = true
+	prompt_label.text = text
+	_raid_bar.visible = true
+	_raid_bar.value = clampf((now - int(what.started)) / (float(what.seconds) * 1000.0), 0.0, 1.0) * 100.0
+
+
+## "ahead", "left", "behind"... from where the camera looks.
+func _direction(me: Node3D, to: Vector3) -> String:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or Vector2(to.x, to.z).length() < 2.0:
+		return ""
+	var fwd := -cam.global_basis.z
+	var a := rad_to_deg(Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z)))
+	if absf(a) < 35.0:
+		return "ahead"
+	if absf(a) > 145.0:
+		return "behind"
+	return "right" if a > 0.0 else "left"
+
+
+func _raid() -> Node:
+	return get_tree().get_first_node_in_group("raid_sessions")
 
 
 func _deploy_menu_text() -> void:

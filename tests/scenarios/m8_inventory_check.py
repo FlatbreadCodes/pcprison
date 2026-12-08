@@ -59,6 +59,10 @@ def short(c):
 A, C, B = states('A1'), states('C1'), states('B1')
 A2, C2 = states('A2'), states('C2')
 S1, S2 = L['S1'], L['S2']
+# Cells go to inmates in the order they register. Ann and Cal start at the same moment,
+# so either may be first: read which cell each got rather than assuming.
+cell_in = lambda log, who: (re.search(r'\[Duty\] %s is in cell (W\d+)' % who, log) or [None, ''])[1]
+ANN, CAL = cell_in(S1, 'Ann'), cell_in(S1, 'Cal')
 results = lambda name: re.findall(r'\[Inventory\] (OK|Refused) #(\-?\d+): (.*)', L[name])
 RA, RC, RB = results('A1'), results('C1'), results('B1')
 said = lambda R, text: any(text in r[2] for r in R)
@@ -68,7 +72,8 @@ for name in ['S1', 'A1', 'C1', 'B1', 'S2', 'A2', 'C2']:
 
 # 1. A new player's inventory.
 check(A[0]['view'].get('bp', {}).get('size') == 12 and stacks(A[0]['view']['bp']) == [], "1. Ann starts with an empty 12-slot backpack")
-check(A[0]['view'].get('cell') == 'W2' and 'Open your stash at the footlocker in your cell (W2)' in A[0]['view'].get('st_why', ''), "Ann has her own cell (W2) in the player wing; the stash only opens at its footlocker")
+check({ANN, CAL} == {'W1', 'W2'}, "Ann and Cal each get their own cell in the player wing (Ann %s, Cal %s)" % (ANN, CAL))
+check(A[0]['view'].get('cell') == ANN and f'Open your stash at the footlocker in your cell ({ANN})' in A[0]['view'].get('st_why', ''), f"Ann has her own cell ({ANN}) in the player wing; the stash only opens at its footlocker")
 # 2. Adding items.
 took = re.findall(r'\[Inventory\] Ann: test supplies: \+(.*) \(backpack save', S1)
 check(len(took) == 3, "2. Ann took 3 test bundles at the supply shelf (%d)" % len(took))
@@ -111,8 +116,8 @@ check(all(totals(x['bp'], x['st']) == given or x['st'] == {} for x in srv) and s
       "the server's own copy matches what Ann's screen shows")
 # 11. Privacy.
 cal_at_ann = C[1]['view']
-check('st' not in cal_at_ann and 'W1' in cal_at_ann.get('st_why', ''), "11. Cal standing at Ann's footlocker gets no stash view (his own is in W1)")
-check(re.search(r'Refused Cal \(#\d+\): Open your stash at the footlocker in your cell \(W1\)', S1) is not None, "11. Cal's requests to use a stash there are refused")
+check('st' not in cal_at_ann and CAL in cal_at_ann.get('st_why', ''), f"11. Cal standing at Ann's footlocker gets no stash view (his own is in {CAL})")
+check(re.search(r'Refused Cal \(#\d+\): Open your stash at the footlocker in your cell \(%s\)' % CAL, S1) is not None, "11. Cal's requests to use a stash there are refused")
 check(not any(s['uid'] in uids(final['st']) for st in C + C2 for c in [st['view'].get('bp'), st['view'].get('st')] for s in stacks(c)),
       "11. none of Ann's stash items ever appear in Cal's game")
 check("Officers don't have a cell stash." in B[-1]['view'].get('st_why', '') and said(RB, "Officers don't have a cell stash."), "11. Bea (officer) has no cell stash, even at Ann's footlocker")
@@ -142,17 +147,17 @@ check(len(re.findall(r'Loaded player-\w+ profile for Ann', S1)) == 1, "12. her p
 a2 = A2[-1]['view']
 check(a2.get('bp') == final['bp'] and a2.get('st') == final['st'], "13. after a server restart, Ann's backpack (profile) and stash (world) are exactly the same")
 check(C2[-1]['view'].get('bp') == last_c, "13. so is Cal's full backpack")
-check(re.search(r'Ann is in cell W2', S2) and re.search(r'Cal is in cell W1', S2), "13. Ann and Cal keep their own cells after the restart (saved with the world)")
+check(cell_in(S2, 'Ann') == ANN and cell_in(S2, 'Cal') == CAL, "13. Ann and Cal keep their own cells after the restart (saved with the world)")
 w = json.load(open(f'{out}/m8i_world_after_run2.json'))
 cells = {v['name']: v['cell'] for v in w.get('player_cells', {}).values()}
-check(w.get('save_version') == 3 and cells.get('Ann') == 'W2' and cells.get('Cal') == 'W1', "the world save (version 3) records the player cells: %s" % cells)
+check(w.get('save_version') == 3 and cells.get('Ann') == ANN and cells.get('Cal') == CAL, "the world save (version 3) records the player cells: %s" % cells)
 check('inventory' not in json.dumps(w) and 'backpack' not in json.dumps(w), "no backpack data in the world save (it belongs to the profile)")
 if userdir:
     prof = [p for p in os.listdir(f'{userdir}/player_profiles') if p.endswith('.json')]
     ann_id = re.search(r'Loaded (player-\w+) profile for Ann', S2).group(1)
     p = json.load(open(f'{userdir}/player_profiles/{ann_id}.json'))
     s = json.load(open(f'{userdir}/saves/m8test.stashes/{ann_id}.json'))
-    check(p['profile_version'] == 2 and p['inventory']['backpack'] == final['bp'], "Ann's profile file (version 2) holds her backpack")
+    check(p['profile_version'] == 3 and p['inventory']['backpack'] == final['bp'], "Ann's profile file (version 3 since Milestone 9) holds her backpack")
     check(s['identity'] == ann_id and s['world'] == 'm8test' and s['stash'] == final['st'], "her stash file is in the world's own stash folder, named by her identity")
     check(not os.path.exists(f'{userdir}/player_profiles/journal/{ann_id}.json'), "no transfer journal left behind")
     lease = json.load(open(f'{userdir}/player_profiles/leases/{ann_id}.json'))

@@ -10,6 +10,10 @@ extends Control
 ##   Shift+click      send the whole stack to the other side (backpack <-> stash)
 ##   X                hand the picked-up backpack stack back (at the test supply shelf)
 ##   Esc              put it down / close
+## In a scavenging run (Milestone 9) the backpack is the carry (saved only when you
+## extract), and a searched container shows below it:
+##   Click a stack in it   take it into the carry (Shift+click too)
+##   T                     take everything that fits
 ## Nothing changes here until the server agrees: every click is a request, and the
 ## screen shows whatever the server then says you have (inventory_service.gd).
 
@@ -34,7 +38,11 @@ var _result: Label
 var _toast: Label
 var _toast_until := 0.0
 var _shown_result := -1
-var _cells := {"bp": [], "st": []}
+var _cells := {"bp": [], "st": [], "lt": []}
+var _lt_title: Label
+var _lt_grid: GridContainer
+var _lt_box: HBoxContainer
+var _drawn_loot := {}
 var _drawn_view := {}
 
 
@@ -53,7 +61,13 @@ func toggle() -> void:
 	set_open(not is_open)
 
 
+func _raid() -> Node:
+	return get_tree().get_first_node_in_group("raid_sessions")
+
+
 func set_open(open: bool) -> void:
+	if not open and is_open and _raid() and not _raid().loot_view.is_empty():
+		_raid().request_close()   # closing the screen closes the container too
 	is_open = open
 	held = {}
 	_panel.visible = open
@@ -78,6 +92,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("inventory"):
 		set_open(false)
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_T and _raid() and not _raid().loot_view.is_empty():
+		_raid().request_take_all()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_X and not held.is_empty() and held.c == "bp":
 		_service().discard(int(held.slot))
@@ -105,8 +122,13 @@ func _process(_delta: float) -> void:
 		_toast_until = Time.get_ticks_msec() / 1000.0 + 3.5
 		_refresh()
 	_toast.visible = not is_open and Time.get_ticks_msec() / 1000.0 < _toast_until
-	if is_open and not is_same(svc.view, _drawn_view):
+	# Below the run banner while in a scavenging run.
+	_toast.offset_top = 140 if _view().get("raid", false) else 64
+	_toast.offset_bottom = _toast.offset_top + 30
+	var loot: Dictionary = _raid().loot_view if _raid() else {}
+	if is_open and (not is_same(svc.view, _drawn_view) or not is_same(loot, _drawn_loot)):
 		_drawn_view = svc.view
+		_drawn_loot = loot
 		_refresh()
 
 
@@ -117,6 +139,15 @@ func _on_cell_input(event: InputEvent, c: String, slot: int) -> void:
 		return
 	var svc := _service()
 	var mb := event as InputEventMouseButton
+	if c == "lt":
+		# A searched container: a click takes that stack (the server checks everything).
+		var lt: Dictionary = _raid().loot_view if _raid() else {}
+		if mb.button_index == MOUSE_BUTTON_LEFT and lt.has("c"):
+			var a: int = Inventory.occupancy(lt.c)[slot] if slot < int(lt.c.size) else -1
+			if a != -1:
+				_raid().request_take(a)
+		accept_event()
+		return
 	if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		_change_held(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
 		accept_event()
@@ -144,6 +175,11 @@ func _on_cell_input(event: InputEvent, c: String, slot: int) -> void:
 		held = {}
 	_refresh()
 	accept_event()
+
+
+func _on_take_all() -> void:
+	if _raid():
+		_raid().request_take_all()
 
 
 func _change_held(by: int) -> void:
@@ -192,10 +228,21 @@ func _refresh() -> void:
 		_st_title.text = ""
 		return
 	var bp: Dictionary = v.get("bp", {})
-	_bp_title.text = "BACKPACK  ·  %d / %d slots used%s" % [Inventory.used_slots(bp), int(bp.size),
-			"   ·   at the test supply shelf: [E] take a bundle, X hand back what you're holding" if v.get("shelf", false) else ""]
+	if v.get("raid", false):
+		_bp_title.text = "BACKPACK (your carry)  ·  %d / %d slots used  ·  kept only if you extract" % [Inventory.used_slots(bp), int(bp.size)]
+	else:
+		_bp_title.text = "BACKPACK  ·  %d / %d slots used%s" % [Inventory.used_slots(bp), int(bp.size),
+				"   ·   at the test supply shelf: [E] take a bundle, X hand back what you're holding" if v.get("shelf", false) else ""]
+	var lt: Dictionary = _raid().loot_view if _raid() and v.get("raid", false) else {}
+	_lt_box.visible = not lt.is_empty()
+	if not lt.is_empty():
+		_lt_title.text = "%s  ·  %s" % [str(lt.label).to_upper(), "empty" if Inventory.used_slots(lt.c) == 0 else "click a stack to take it  ·  T take all"]
+		_fill("lt", lt.c, int(lt.c.size))
 	_fill("bp", bp, int(bp.size))
-	if v.has("st"):
+	if v.get("raid", false):
+		_st_grid.visible = false
+		_st_title.text = ""
+	elif v.has("st"):
 		var st: Dictionary = v.st
 		_st_title.text = "CELL STASH  ·  your footlocker in cell %s  ·  %d / %d slots used   (Shift+click sends a stack across)" % [str(v.cell), Inventory.used_slots(st), int(st.size)]
 		_st_grid.visible = true
@@ -220,7 +267,7 @@ func _details_text() -> String:
 
 
 func _fill(c: String, cont: Dictionary, size: int) -> void:
-	var grid: GridContainer = _bp_grid if c == "bp" else _st_grid
+	var grid: GridContainer = _bp_grid if c == "bp" else (_st_grid if c == "st" else _lt_grid)
 	var cells: Array = _cells[c]
 	while cells.size() < size:
 		var cell := _make_cell(c, cells.size())
@@ -328,6 +375,20 @@ func _build() -> void:
 	_bp_grid = GridContainer.new()
 	_bp_grid.columns = BP_COLUMNS
 	box.add_child(_bp_grid)
+	_lt_box = HBoxContainer.new()
+	_lt_box.visible = false
+	box.add_child(_lt_box)
+	var lt_col := VBoxContainer.new()
+	_lt_box.add_child(lt_col)
+	_lt_title = _label(16, Color(1.0, 0.75, 0.4))
+	lt_col.add_child(_lt_title)
+	_lt_grid = GridContainer.new()
+	_lt_grid.columns = ST_COLUMNS
+	lt_col.add_child(_lt_grid)
+	var take_all := Button.new()
+	take_all.text = "Take all (T)"
+	take_all.pressed.connect(_on_take_all)
+	_lt_box.add_child(take_all)
 	_st_title = _label(16, Color(0.7, 0.95, 0.75))
 	box.add_child(_st_title)
 	_st_grid = GridContainer.new()

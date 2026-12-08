@@ -28,6 +28,12 @@ extends Node
 ## moves. A request that arrives twice finds the stack gone and is refused, so it
 ## can't move (let alone copy) anything twice. Only the server makes uids.
 ##
+## Raids (Milestone 9): while a player is in a scavenging run their backpack is the
+## raid's *carry* (raid_sessions.gd), an in-memory copy. "bp" then means the carry:
+## rearranging it changes only memory, nothing is written until they extract (one
+## write, in profiles.gd). The stash and the supply shelf are in the prison, so they
+## can't be used from a raid.
+##
 ## Lives at Simulation/Inventory, the same path on every peer (RPCs).
 
 ## Client: this game's view changed (the HUD redraws).
@@ -74,6 +80,8 @@ func _ready() -> void:
 		return
 	Profiles.inventory_ready.connect(_on_inventory_ready)
 	Network.player_departed.connect(_on_departed)
+	# Entering or leaving a raid changes what "backpack" means (the carry): resend the view.
+	Network.player_space_changed.connect(func(peer: int, _space: int) -> void: _push(peer))
 	for identity in Profiles.online:   # the host, loaded before the world existed
 		_on_inventory_ready(identity)
 
@@ -130,6 +138,12 @@ func raw_request(kind: String, args: Array) -> void:
 func next_seq() -> int:
 	_seq += 1
 	return _seq
+
+
+## Client: show a message from elsewhere (raid_sessions.gd) like a request's result.
+func note(ok: bool, text: String) -> void:
+	last_result = {"seq": -1, "ok": ok, "text": text, "at": Time.get_ticks_msec()}
+	changed.emit()
 
 
 func _view_stack(c: String, slot: int) -> Dictionary:
@@ -247,7 +261,10 @@ func _req_supplies(seq: Variant) -> void:
 	if now - int(_supply_at.get(peer, -100000)) < SUPPLY_COOLDOWN * 1000:
 		_answer(peer, seq, false, "Wait a moment before taking another bundle.")
 		return
-	var bp := Profiles.backpack(ctx.identity)
+	if _raid_of(ctx.identity):
+		_answer(peer, seq, false, "The test supply shelf is in the prison.")
+		return
+	var bp := _bp(ctx.identity)
 	var got := PackedStringArray()
 	var missed := PackedStringArray()
 	for entry: Array in ItemDB.test_supplies():
@@ -284,7 +301,10 @@ func _req_discard(seq: Variant, from_c: Variant, from_slot: Variant, uid: Varian
 	if not _at_shelf(peer):
 		_answer(peer, seq, false, "Hand items back at the test supply shelf.")
 		return
-	var bp := Profiles.backpack(ctx.identity)
+	if _raid_of(ctx.identity):
+		_answer(peer, seq, false, "Hand items back at the test supply shelf, in the prison.")
+		return
+	var bp := _bp(ctx.identity)
 	if from_slot < 0 or from_slot >= int(bp.size):
 		_answer(peer, seq, false, "No such slot.")
 		return
@@ -366,7 +386,22 @@ func _at_shelf(peer: int) -> bool:
 
 
 func _container(identity: String, c: String) -> Dictionary:
-	return Profiles.backpack(identity) if c == "bp" else _stashes[identity].data.stash
+	return _bp(identity) if c == "bp" else _stashes[identity].data.stash
+
+
+## The backpack as it is now: the raid's carry during a raid, else the saved one.
+func _bp(identity: String) -> Dictionary:
+	return _raid.carry(identity) if _raid_of(identity) else Profiles.backpack(identity)
+
+
+## Is this player in a raid? (Then "bp" is the carry and nothing is saved here.)
+func _raid_of(identity: String) -> bool:
+	return _raid != null and _raid.in_raid(identity)
+
+
+var _raid: Node:
+	get:
+		return get_tree().get_first_node_in_group("raid_sessions") if is_inside_tree() else null
 
 
 func _is_c(v: Variant) -> bool:
@@ -384,9 +419,10 @@ func _is_int(v: Variant) -> bool:
 ## every other change must keep exactly the same items.
 func _apply(peer: int, seq: Variant, identity: String, a_c: String, a: Dictionary, b_c: String, b: Dictionary, text: String, log_text: String, creates := false) -> void:
 	var same := a_c == b_c
-	var new_bp: Dictionary = a if a_c == "bp" else (b if b_c == "bp" else Profiles.backpack(identity))
+	var in_raid := _raid_of(identity)
+	var new_bp: Dictionary = a if a_c == "bp" else (b if b_c == "bp" else _bp(identity))
 	var new_st: Variant = a if a_c == "st" else (b if b_c == "st" else (_stashes[identity].data.stash if _stash_ok(identity) else null))
-	var before: Array = [Profiles.backpack(identity)]
+	var before: Array = [_bp(identity)]
 	var after: Array = [new_bp]
 	if _stash_ok(identity):
 		before.append(_stashes[identity].data.stash)
@@ -402,7 +438,11 @@ func _apply(peer: int, seq: Variant, identity: String, a_c: String, a: Dictionar
 	var bp_changed := a_c == "bp" or b_c == "bp"
 	var st_changed := a_c == "st" or b_c == "st"
 	var err := ""
-	if bp_changed and st_changed:
+	if in_raid and (st_changed or creates):
+		err = "Not possible during a scavenging run."   # (refused earlier; never saved from a raid)
+	elif in_raid and bp_changed:
+		_raid.set_carry(identity, new_bp)   # memory only: saved when (if) they extract
+	elif bp_changed and st_changed:
 		err = _commit_transfer(identity, new_bp, new_st)
 	elif bp_changed:
 		err = Profiles.commit_backpack(identity, new_bp)
@@ -412,8 +452,11 @@ func _apply(peer: int, seq: Variant, identity: String, a_c: String, a: Dictionar
 		print("[Inventory] %s: %s NOT done: %s" % [name, log_text, err])
 		_answer(peer, seq, false, err)
 		return
-	print("[Inventory] %s: %s (backpack save %d%s)." % [name, log_text, Profiles.backpack_rev(identity),
-			", stash save %d" % int(_stashes[identity].data.rev) if _stash_ok(identity) else ""])
+	if in_raid:
+		print("[Inventory] %s: %s (in a raid: the carry, not saved)." % [name, log_text])
+	else:
+		print("[Inventory] %s: %s (backpack save %d%s)." % [name, log_text, Profiles.backpack_rev(identity),
+				", stash save %d" % int(_stashes[identity].data.rev) if _stash_ok(identity) else ""])
 	_answer(peer, seq, true, text)
 	_push(peer)
 
@@ -546,7 +589,8 @@ func _view_for(peer: int) -> Dictionary:
 	var data := {"why": problem, "cell": duties.cell_of(identity) if duties else "", "shelf": _at_shelf(peer),
 			"bp_slots": ItemDB.backpack_slots(), "st_slots": ItemDB.stash_slots()}
 	if problem == "":
-		data.bp = Profiles.backpack(identity)
+		data.bp = _bp(identity)
+		data.raid = _raid_of(identity)
 		var why := _stash_access(peer, identity)
 		data.st_why = why
 		if why == "":
@@ -590,6 +634,8 @@ func describe(identity: String) -> Dictionary:
 	if Profiles.online.has(identity) and Profiles.profile_of(identity).has("inventory"):
 		out.bp = Profiles.backpack(identity).duplicate(true)
 		out.bp_rev = Profiles.backpack_rev(identity)
+		if _raid_of(identity):
+			out.carry = _raid.carry(identity).duplicate(true)
 	if _stash_ok(identity):
 		out.st = _stashes[identity].data.stash.duplicate(true)
 		out.st_rev = int(_stashes[identity].data.rev)
