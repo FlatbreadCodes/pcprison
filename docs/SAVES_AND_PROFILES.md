@@ -7,8 +7,8 @@ Two separate kinds of saved data, both written only by the server:
 | Belongs to | one prison (one `--world`) | one player, everywhere |
 | File | `user://saves/<world>.json` | `user://player_profiles/<identity>.json` |
 | Code | `scripts/persistence/world_save.gd` | `scripts/persistence/profile_store.gd`, `profiles.gd` |
-| Version field | `save_version` (now 3) | `profile_version` (now 2) |
-| Holds | the clock, NPCs, their relationships and memories (of NPCs and of players), the duty board and counts, incident reports, disciplinary records, which player has which cell; plus one **stash file** per player (`user://saves/<world>.stashes/<identity>.json`) | identity, names used, first/last seen, sessions, play time, worlds visited, **the backpack** |
+| Version field | `save_version` (now 3) | `profile_version` (now 3) |
+| Holds | the clock, NPCs, their relationships and memories (of NPCs and of players), the duty board and counts, incident reports, disciplinary records, which player has which cell; plus one **stash file** per player (`user://saves/<world>.stashes/<identity>.json`) | identity, names used, first/last seen, sessions, play time, worlds visited, **the backpack**, the raid marker and raid log, the realm |
 
 **Rule:** if it should follow a player to another prison (their backpack; money, unlocks, career
 progress later), it goes in the profile. If it's about this prison (an NPC's grudge, a write-up, a
@@ -108,7 +108,7 @@ or loaded by a newer game. `--fresh` **moves** the old save to `saves/backups/<w
 3. Copy a save made by the previous game into `tests/fixtures/saves/` and add it to `m6_saves.sh`.
 4. Run `tests/run_all.sh quick`.
 
-## Player profile layout (profile_version 2)
+## Player profile layout (profile_version 3)
 ```
 {
   "profile_version": 1,
@@ -122,12 +122,23 @@ or loaded by a newer game. `--fresh` **moves** the old save to `saves/backups/<w
   "lease": { "server": "<run id>", "epoch": 3, "heartbeat_unix": 0 }   a copy for reading ({} when offline); the real lease is its own file
   "lease_epoch": 3,               the lease epoch of the server that last wrote this file
   "inventory": { "rev": 12, "backpack": <container, see INVENTORY.md> }    Milestone 8
+  "raid": {} or { "raid_id", "server", "world", "instance", "epoch", "started_unix" }   Milestone 9: in a run
+  "raid_log": [ { "raid_id", "outcome": "extracted"/"abandoned", "unix", "untold"? } ]   newest last, up to 20
+  "realm": "local"                 Milestone 9: a profile from another realm is refused
 }
 ```
 Saved when the player joins (created on the first join), every 60 s while connected, when they
 leave, when the server stops, and at once whenever their backpack changes. Version 1 (Milestones
 6–7) is updated to 2 when its player joins: a copy goes to `player_profiles/backups/<identity>-v1-<time>.json`
-and an empty backpack is added; nothing else changes. A profile from a newer game, a damaged one, or one whose
+and an empty backpack is added; nothing else changes. Version 2 (Milestone 8) is updated to 3 the same way
+(a copy to `...-v2-<time>.json`): not in a raid, an empty raid log, realm `local`; the backpack is unchanged.
+
+**Raids (Milestone 9).** Deploying writes the raid marker (the backpack isn't touched). Extracting writes the
+carried items as the backpack, clears the marker and adds a `raid_log` entry in **one** guarded, crash-safe
+write; so does abandoning a run (the backpack stays as it was). A profile that loads with a marker for a raid
+this server isn't holding for them (the server that ran it stopped or crashed) is abandoned on the spot. An
+entry abandoned while the player was away is marked `untold` until they've been told. See
+[INSTANCES.md](INSTANCES.md#raids-milestone-9). A profile from a newer game, a damaged one, or one whose
 `identity` doesn't match its file name is **never written**: the player plays that session without
 a profile and the server logs why.
 
@@ -144,7 +155,7 @@ A player's saved data (profile, backpack, stashes) may only be changed by **one 
 | A player joins | `admit()` takes their lease, with `epoch + 1`. If another server's lease hasn't expired, they're **refused**: "this character is in play on another server ... you can join in N s". |
 | Every 15 s | the lease is renewed (expires 60 s later). |
 | Every save of their data | runs inside `guard()`: lock, check the lease is still this server run's and this epoch's and not expired, write, unlock. Otherwise **nothing is written**. |
-| They leave / the server stops cleanly | the lease is released. |
+| They leave / the server stops cleanly | the lease is released (Milestone 9: unless they left mid-raid, while their place is held for 3 minutes). |
 | The server crashes | nothing releases it; it expires within 60 s, then any server can take it over (epoch + 1). |
 | A server froze and lost its lease | its next renewal or save finds out: it writes nothing more for that player and disconnects them. |
 

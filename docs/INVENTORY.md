@@ -10,6 +10,11 @@ cell. The server decides everything; a player's game only asks and shows what th
 | Size | `backpack_slots` in `data/items/items.json` (12) | `stash_slots` (24) |
 | Used | anywhere (in the prison or a run) | only by an inmate at the footlocker in **their own** cell, in the prison |
 
+**In a scavenging run (Milestone 9)** your backpack is the **carry**: an in-memory copy the server makes when
+you deploy. Loot goes into it and you can rearrange it, but nothing is saved until you **extract**; then it
+becomes your saved backpack in one write. If the run is abandoned (you don't reconnect within 3 minutes,
+or the server stops) you keep the backpack you took in. See [INSTANCES.md](INSTANCES.md#raids-milestone-9).
+
 ## Code
 | File | What it does |
 |---|---|
@@ -119,5 +124,5 @@ and no stash (they do have a backpack).
 | Esc | put it back / close |
 
 ## Not built yet
-Loot, pickups in runs, extraction rewards, weapons, armour, medical effects, death drops, trading,
+Putting things into raid containers or dropping them, weapons, armour, medical effects, death drops, trading,
 gangs, economy, confiscation, stash break-ins, bigger backpacks.
