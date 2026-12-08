@@ -36,6 +36,7 @@ run m8_unit "$G" --headless --path . -s res://tests/driver/m8_unit.gd   # simula
 run m8_inventory tests/scenarios/m8_inventory.sh                          # real clients
 run m8_host tests/scenarios/m8_host.sh                                    # host mode + a real client
 run m9_unit "$G" --headless --path . -s res://tests/driver/m9_unit.gd   # simulated: loot tables, loot generation, takes, profile v3
+run m9_host tests/scenarios/m9_host.sh                                    # host mode + a real client in one raid
 run m9_raid tests/scenarios/m9_raid.sh                                    # real clients: search, take, pick up, forged requests, late join, extraction
 run maint_unit "$G" --headless --path . -s res://tests/driver/maint_unit.gd  # simulated: world lock decisions, process checks
 run maint_worldlock tests/scenarios/maint_worldlock.sh                       # real servers: one server per world

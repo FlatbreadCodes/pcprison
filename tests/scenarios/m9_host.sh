@@ -36,6 +36,7 @@ def bp(view): return tot(["%s x%d" % (s['def'], s['qty']) for s in view['bp']['s
 H, C = raid('H1'), raid('C1')
 check("Hal deployed into #1" in L['H1'] and "Cy deployed into #1" in L['H1'], "the host starts a run; the client joins it")
 check("Hal searched WsBench1" in L['H1'] and "Hal took" in L['H1'] and H and H[0]['view'].get('stacks') == [], "the host searches the bench and takes everything (the host's requests go through the same server checks)")
+check(H and sum(H[0]['spots'].values()) == 35 and len(H[0]['floor']) > 0, "the host's own screen gets the run's loot state (container tags, floor items) %s" % (H[0]['spots'] if H else None))
 check(C and C[0]['spots'].get('new', 0) == 35, "the client sees every container as not searched by him")
 check(len(C) > 1 and 'FloorCorridorW' not in C[1]['floor'] and "Cy took" in L['H1'], "the client picks up a floor item")
 check("Hal extracted from #1 via Laundry drain hatch" in L['H1'], "the host extracts via the laundry drain hatch")

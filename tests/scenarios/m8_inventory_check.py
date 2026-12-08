@@ -157,7 +157,7 @@ if userdir:
     ann_id = re.search(r'Loaded (player-\w+) profile for Ann', S2).group(1)
     p = json.load(open(f'{userdir}/player_profiles/{ann_id}.json'))
     s = json.load(open(f'{userdir}/saves/m8test.stashes/{ann_id}.json'))
-    check(p['profile_version'] == 2 and p['inventory']['backpack'] == final['bp'], "Ann's profile file (version 2) holds her backpack")
+    check(p['profile_version'] == 3 and p['inventory']['backpack'] == final['bp'], "Ann's profile file (version 3 since Milestone 9) holds her backpack")
     check(s['identity'] == ann_id and s['world'] == 'm8test' and s['stash'] == final['st'], "her stash file is in the world's own stash folder, named by her identity")
     check(not os.path.exists(f'{userdir}/player_profiles/journal/{ann_id}.json'), "no transfer journal left behind")
     lease = json.load(open(f'{userdir}/player_profiles/leases/{ann_id}.json'))

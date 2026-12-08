@@ -90,6 +90,16 @@ func _ready() -> void:
 		_loot_seed = seed
 		print("[Raid] TESTING: loot seed %d." % seed)
 	Network.player_registered.connect(func(peer: int, info: Dictionary) -> void: _on_registered.call_deferred(peer, info))
+	Network.player_space_changed.connect(_on_space_changed)
+
+
+## A host's own player entered a run: a client's game asks for the loot state when the run
+## arrives (raid_instance.gd), but a host already has every run, so send it here.
+func _on_space_changed(peer: int, space: int) -> void:
+	if peer != multiplayer.get_unique_id() or space == 0 or not _loot.has(space) or _session_of(peer).is_empty():
+		return
+	_ready_peers[peer] = space
+	_send_state(peer, space, [])
 
 
 # --- Questions other systems ask (server) -----------------------------------------------------

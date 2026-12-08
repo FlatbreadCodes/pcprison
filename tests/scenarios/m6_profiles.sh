@@ -37,7 +37,8 @@ wait
 cp "$PROFILE" "$OUT/m6p_damaged_after.json"
 cp "$OUT/m6p_profile_after_run2.json" "$PROFILE"   # leave a good profile behind
 # Run 4 (Milestone 8): a profile written by the 0.7.0 game (profile version 1, no
-# inventory) and its player key. Joining migrates it to version 2 with a backup.
+# inventory) and its player key. Joining migrates it to the current version (3 since
+# Milestone 9: 1 -> 2 -> 3) with a backup.
 OLDID=player-9bdf3ebbe7ae00e2
 cp tests/fixtures/profiles/m7_profile.key "$USERDIR/profiles/t6old.key"
 rm -f "$USERDIR/player_profiles/backups/$OLDID-v1-"* "$USERDIR/player_profiles/leases/$OLDID.json" "$USERDIR/player_profiles/journal/$OLDID.json"
@@ -61,7 +62,7 @@ check("That player key is already in use" in s1 and "registered as 'Annie' (inma
 check("profile for Annie" not in s1, "no profile is made for the session-only identity")
 check(f"registered as 'Ann' (inmate, identity {ident})" in s2 and f"Loaded {ident} profile for Ann: session 3" in s2, "after a server restart: same identity, session 3")
 p = json.load(open(f'{out}/m6p_profile_after_run2.json'))
-check(p['identity'] == ident and p['profile_version'] == 2, "the profile file names its identity and version (2 since Milestone 8)")
+check(p['identity'] == ident and p['profile_version'] == 3, "the profile file names its identity and version (3 since Milestone 9)")
 check(p['sessions'] == 3 and p['names'] == ['Ann'] and p['last_role'] == 'inmate', "sessions 3, names [Ann], last role inmate")
 check('t6-prof' in p['worlds'] and p['play_seconds'] >= 4, "worlds visited and play time recorded (%s s)" % p['play_seconds'])
 check(p['lease'] == {}, "the lease is cleared once the player left")
@@ -73,13 +74,13 @@ check(open(f'{out}/m6p_damaged_before.json').read() == open(f'{out}/m6p_damaged_
 import hashlib, re
 old, root = os.environ['OLDID'], os.environ['ROOT']
 s4 = L('S4')
-check(f"{old}: updated from profile version 1 to 2" in s4 and f"Loaded {old} profile for Oldie: session 2" in s4, "a 0.7.0 profile (version 1) is updated to version 2 when its player joins")
+check(f"{old}: updated from profile version 1 to 3" in s4 and f"Loaded {old} profile for Oldie: session 2" in s4, "a 0.7.0 profile (version 1) is updated to the current version (3) when its player joins")
 bk = glob.glob(f'{user}/player_profiles/backups/{old}-v1-*.json')
 sha = lambda p: hashlib.sha256(open(p, 'rb').read()).hexdigest()
 check(len(bk) == 1 and sha(bk[0]) == sha(f'{root}/tests/fixtures/profiles/m7_profile.json'), "the version-1 original is kept byte-for-byte in player_profiles/backups")
 np = json.load(open(f'{user}/player_profiles/{old}.json'))
 fx = json.load(open(f'{root}/tests/fixtures/profiles/m7_profile.json'))
-check(np['profile_version'] == 2 and np['inventory']['backpack']['size'] == 12 and not any(np['inventory']['backpack']['slots']), "it now has an empty 12-slot backpack")
+check(np['profile_version'] == 3 and np['raid'] == {} and np['realm'] == 'local' and np['inventory']['backpack']['size'] == 12 and not any(np['inventory']['backpack']['slots']), "it now has an empty 12-slot backpack, no raid marker and realm local")
 check(np['created_unix'] == fx['created_unix'] and np['names'] == ['Oldie'] and np['sessions'] == 2, "everything it had is kept (created time, names, sessions + 1)")
 view = json.loads(re.findall(r'INV (\{.*\})', L('C6'))[-1])['view']
 check(view.get('why') == '' and view['bp']['size'] == 12, "the player's game shows the (empty) backpack")
